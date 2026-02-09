@@ -1,0 +1,69 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+import "define.proto";
+
+package PBMsg;
+
+// 请求商店购买记录
+//tool:MSG_ID_C2SShopPurchaseRecordListReadMsg
+message C2SShopPurchaseRecordListReadMsg
+{
+  int32 ShopID = 1; // 商店ID
+}
+
+//tool:MSG_ID_S2CShopPurchaseRecordListReadMsg
+message S2CShopPurchaseRecordListReadMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  int32 ShopID = 2; // 商店ID
+  repeated ShopItemPurchaseRecord PurchaseRecordList = 3;  // 购买记录
+}
+
+// 请求商店购买
+//tool:MSG_ID_C2SShopItemPurchaseMsg
+message C2SShopItemPurchaseMsg
+{
+  int32 GoodsID = 1;  // 商品ID
+  int32 Count = 2;  // 购买数量
+}
+
+// 请求商店购买
+//tool:MSG_ID_S2CShopItemPurchaseMsg
+message S2CShopItemPurchaseMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  ShopItemPurchaseRecord ItemPurchaseRecord = 2;  // 购买记录
+  int32 GoodsID = 3;  // 商品ID
+  int32 Count = 4;  // 购买数量
+}
+
+// 批量购买物品
+//tool:MSG_ID_C2SShopBatchItemPurchaseMsg
+message C2SShopBatchItemPurchaseMsg
+{
+  repeated ShopItemPurchaseParam Params = 1;
+}
+
+//tool:MSG_ID_S2CShopBatchItemPurchaseMsg
+message S2CShopBatchItemPurchaseMsg
+{
+  ErrorCode ErrorCode = 1;
+  repeated ShopItemPurchaseParam SuccessList = 2;
+  repeated ShopItemPurchaseParam FailureList = 3;
+  repeated ShopItemPurchaseRecord PurchaseRecordList = 4;
+}
+
+// 请求下架商品列表
+//tool:MSG_ID_C2SShopGoodsShelvesOffListReadMsg
+message C2SShopGoodsShelvesOffListReadMsg
+{
+  int32 ShopID = 1; // 商店ID，当前版本无需传入，预留
+}
+
+//tool:MSG_ID_S2CShopGoodsShelvesOffListReadMsg
+message S2CShopGoodsShelvesOffListReadMsg
+{
+  ErrorCode ErrorCode = 1;
+  repeated int32 GoodsIDList = 2;
+}

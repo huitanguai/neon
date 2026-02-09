@@ -1,0 +1,73 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+import "define.proto";
+
+package PBMsg;
+
+// 镶嵌槽系统
+
+//tool:MSG_ID_C2SSlotListReadMsg
+message C2SSlotListReadMsg
+{
+
+}
+
+//tool:MSG_ID_S2CSlotListReadMsg
+message S2CSlotListReadMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  repeated SlotItemInfo SlotItemList = 2; // 镶嵌槽列表
+}
+
+//镶嵌物品到指定槽位ID
+//tool:MSG_ID_C2SSlotEquipMsg
+message C2SSlotEquipMsg
+{
+  int32 SlotType = 1;  // 镶嵌槽ID 从策划配置表中读取
+  int32 Count = 2;    // 镶嵌数量
+  int32 CfgID = 3;    // 配置ID
+  int64 InstanceID = 4;  // 物品唯一实例ID
+}
+
+//tool:MSG_ID_S2CSlotEquipMsg
+message S2CSlotEquipMsg
+{
+  ErrorCode ErrorCode = 1;
+}
+
+// 卸下
+//tool:MSG_ID_C2SSlotUnequipMsg
+message C2SSlotUnequipMsg
+{
+  int32 SlotType = 1;  // 镶嵌槽ID 从策划配置表中读取
+  int32 Count = 2;    // 镶嵌数量
+}
+
+//tool:MSG_ID_S2CSlotUnequipMsg
+message S2CSlotUnequipMsg
+{
+  ErrorCode ErrorCode = 1;
+}
+
+// 槽位信息增量变更
+//tool:MSG_ID_S2CSlotListNotifyMsg
+message S2CSlotListNotifyMsg
+{
+  repeated SlotItemInfo SlotItemList = 1; // 镶嵌槽列表
+}
+
+// 批量装备镶嵌槽
+//tool:MSG_ID_C2SSlotBatchEquipMsg
+message C2SSlotBatchEquipMsg
+{
+  repeated SlotItemInfo SlotItemList = 1;  // 镶嵌槽列表
+}
+
+//tool:MSG_ID_S2CSlotBatchEquipMsg
+message S2CSlotBatchEquipMsg
+{
+  ErrorCode ErrorCode = 1;
+  repeated SlotItemInfo SuccessList = 2;  // 成功列表
+  repeated SlotItemInfo FailureList = 3;  // 失败列表
+}

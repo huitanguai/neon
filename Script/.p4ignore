@@ -1,0 +1,16 @@
+# Diretories
+*/.vscode/*
+.vscode/*
+*/.cursor/*
+.cursor/*
+*/.trae/*
+.trae/*
+*/.vs/*
+.vs/*
+.idea/*
+./idea/*
+
+# Files
+*.Cache
+*.Cache.Headers
+*.clang-format

@@ -1,0 +1,42 @@
+syntax = "proto3";
+package PBMsg;
+
+import "msg_common.proto";
+
+//--------------------------------------------------------
+//请求已激活战略大招
+//tool:MSG_ID_CSStrategicSkillListReq
+message CSStrategicSkillListReq
+{
+}
+
+//请求已激活战略大招 回包
+//tool:MSG_ID_CSStrategicSkillListRsp
+message CSStrategicSkillListRsp
+{
+    int32  error_code = 1;                 //错误码
+    repeated StrategicSkillInfo skill_list = 2;         //大招列表
+}
+
+
+//请求解锁战略大招
+//tool:MSG_ID_CSStrategicSkillUnlockReq
+message CSStrategicSkillUnlockReq
+{
+    int32  skill_id = 1;      // 技能ID
+}
+
+//请求解锁战略大招 回包
+//tool:MSG_ID_CSStrategicSkillUnlockRsp
+message CSStrategicSkillUnlockRsp
+{
+    int32  error_code = 1;                 //错误码
+    repeated StrategicSkillInfo skill_list = 2;         //大招列表
+}
+
+//更新大招 服务器推送
+//tool:MSG_ID_CSStrategicSkillListNtf
+message CSStrategicSkillListNtf
+{
+    repeated StrategicSkillInfo skill_list = 1;         //大招列表
+}

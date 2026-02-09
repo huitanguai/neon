@@ -1,0 +1,290 @@
+syntax = "proto3";
+import "define.proto";
+import "error_code.proto";
+package PBMsg;
+
+// 角色信息。账号下面的角色信息。
+message AccountRoleInfo
+{
+	int64 PlayerUUID = 1;
+	string PlayerName = 2;
+}
+
+message InventoryItemInfo
+{
+	int64 ItemInstanceID = 1;  // 物品对象ID
+	int32 ItemCfgID = 2; // 物品配置ID
+	int32 ItemNum = 3; // 物品数量
+	int32 Position = 4; // 背包格子位置
+	bool Equipped = 5;  // 是否装备中
+	int32 Durability = 6;  // 耐久度
+	int32 MaxDurability = 7; // 最大耐久度
+	int32 RepairCount = 8;   // 耐久度维修次数
+}
+
+
+// 登陆大厅，一些客户端需要的角色初始化数据
+message RoleInitInfo
+{
+	int32 CharacterConfigID = 1;  // 角色模型ID
+	int32 NewbieMark = 2;		  // 新手完成标记,0-未完成，1-完成 
+}
+
+//房间信息
+message RoomInfo 
+{
+	int64	RoomId = 1;	//房间号
+	string	RoomName = 2;	//房间名字
+	int32	Difficulty = 3;	//难度等级
+	int32   Status = 4;	//房间状态，1:等待中,未满员; 2:已开始，可加入; 3:等待中，已满员; 4:已开始，已满员; 5:已结束
+	int32   CurMembers = 5;	//当前加入房间人数
+	int32   MaxMembers = 6;	//最大加入房间人数
+	int32   MapId = 7;		//地图标识
+	string	Password = 8;	//房间密码，可以为空
+	int64   OwnerPlayerId = 9;	//房主的玩家ID
+	string	DSIP 	= 10;	//分配的DS的Ip
+	int32   DSPort 	= 11;	//分配的DS的端口
+	string  DownloadLink = 12;	//PCG模式下的下载pak文件地址,刚创建时是空，重连的时候会有值
+	string  MapName = 13;	//地图路径加名字
+	string  CustomMap = 14;	//自定义地图，开发时使用
+}
+
+//房间成员信息
+message RoomMemberInfo 
+{
+	AccountRoleInfo RoleInfo = 1;	//通用角色信息
+	int32 ReadyStatus = 2;		//房间准备的状态，0:未准备; 1:装备中; 2:已准备; 3:弱网状态
+	int32 CharacterConfigID = 3;  // 角色模型ID
+	repeated SlotItemInfo SlotItemList = 4;  // 装备镶嵌槽位信息
+	repeated InventoryItemInfo BagItemList = 5;		// 背包物品
+	string ClientLogFullPath = 6;	//房间服务的日志文件的完整路径
+	int32 EnterStatus = 7;		//进入房间的状态，0:未进入；1：已进入；2：弱网状态；3：中途离线；4：主动放弃对局；5：系统踢出
+	repeated TaskInfo TaskInfoList = 8;    // 全量任务状态列表
+	repeated TaskGroupInfo TaskGroupInfoList = 9;		// 进行中的全量任务列表
+}
+
+//DS服务器信息
+message DSInfo
+{
+  int32 DSID = 1;               //DS服务器的ID
+  int32 MaxPlayerCount    = 2;  //房间最大玩家数目
+  int32 MatchedPlayerCount = 3;  //已匹配该房间的玩家数目
+  int32 JoinedPlayerCount = 4;  //已进入房间的玩家数目
+  bool IsValid = 5;             //状态是否正常
+  bool IsMatched = 6;           //是否已经被用来匹配
+  string IP = 7;                //DS服务器的IP
+  int32 Port = 8;               //DS服务器的端口
+  string UniqueId = 9;          //唯一ID标识
+  int32 Pid = 10;               //进程PID
+}
+
+//玩家信息
+message PlayerInfo
+{
+  int64  PlayerUid = 1;    //玩家Uid
+  string  PlayerName = 2;   //玩家名字
+}
+
+// 镶嵌槽物品信息
+message SlotItemInfo
+{
+  int32 SlotType = 1;  // 镶嵌槽ID
+  int32 Count = 2;  // 镶嵌总数
+  int32 CfgID = 3; // 配置ID
+  int64 InstanceID = 4;  // 物品唯一实例ID
+}
+
+// 商品购买记录
+message ShopItemPurchaseRecord
+{
+	int32 GoodsID = 1;  // 商品ID
+	int32 PurchaseCount = 2;  // 总购买次数
+}
+
+// 商品购买参数
+message ShopItemPurchaseParam
+{
+	int32 GoodsID = 1;  // 商品ID
+	int32 Count = 2;  // 购买数量
+	int32 ShopID = 3;  // 商店ID
+}
+
+// 奖励信息
+message RewardItemInfo
+{
+	int32 CfgID = 1;	// 物品ID
+	int32 Count = 2;	// 数量
+	int32 Durability = 3;  // 耐久度
+	int64 InstanceID = 4;  // 物品唯一实例ID,局内带回时需要传回。0：新物品；非0：局外带入局内的物品。
+}
+
+// 单局结束结算信息
+message SettleInfo
+{
+	int64 PlayerUid = 1;  // 玩家ID
+	repeated RewardItemInfo RewardItemList = 2;  // 奖励列表
+	int32 Result = 3;    // 对决结果
+	int64 StartTime = 4; // 对局开始时间
+	int64 EndTime = 5;   // 对决结束时间	
+	int32 Obtain  = 6;	 // 收获
+	int32 Benefit = 7;	 // 盈亏
+	int32 Level = 8;	 // 评级
+}
+
+// 任务信息
+message TaskInfo
+{
+	int32 CfgID = 1;		// 任务配置ID
+	ETaskStatus Status = 2;		// 任务状态
+	int32 Progress = 3;				// 进度
+}
+
+// PlayMode配置表，对应数据表：M_模式选择表.xlsx 的页签： PlayMode
+message PlayModeCfg
+{
+	int32 ModeID 				= 1;	//模式ID
+	repeated int32 RelatedMapId = 2;	//关联地图
+	int32 SelectMode 			= 3;	//选择模式,1:随机模式;2:轮换模式;3:地图自选模式
+	int32 IsShow 				= 4;	//是否显示该模式入口
+}
+
+// BI数据埋点键值对
+message BILogParam
+{
+  string Key = 1;			// 日志参数 key
+  string Value = 2;		// 值
+  int32 ValueType = 3;		// 值类型  0: int, 1: string
+}
+
+// BI数据埋点日志
+message BILogFlow
+{
+	string LogFlowName = 1;						// 日志事件名
+	repeated BILogParam Params = 2;		// 日志参数
+}
+
+//好友数据
+message FriendInfo
+{
+	AccountRoleInfo RoleInfo = 1;	//通用角色信息
+	int32 	Level 		= 2;	//等级
+	string 	AvatarUri 	= 3;	//头像地址
+	int32 	Sex 		= 4;	//性别
+	int32   IsOnline	= 5;	//是否在线，0：否；1：是
+	int32   MapId 		= 7;	//在局内的话，这里是地图ID
+	int32   CurMember 	= 8;	//在自建房的话，当前房间有几人; 不在自建房的话这里是0
+	int32   MaxMember 	= 9;	//在自建房的话，最大有几人; 不在自建房的话这里是0
+	int32 	SceneStatus = 10;	//场景状态，1：在局外大厅；2：在自建房; 3:在局内地图
+	
+	
+	int32 	ScendStatus = 6;	//错误字段，不再使用
+}
+
+//申请添加好友的数据
+message FriendApplyInfo
+{
+	AccountRoleInfo ApplyRoleInfo = 1;	//通用角色信息
+	int32 	Level 		= 2;	//等级
+	string 	AvatarUri 	= 3;	//头像地址
+	int32 	Sex 		= 4;	//性别
+}
+
+// 子任务信息
+message TaskUnitInfo
+{
+  int32 config_id = 1;
+  int32 progress = 2;
+  ETaskStatus status = 3;
+	int32 round_num = 4;		// 当前局数
+}
+
+// 父任务信息
+message TaskGroupInfo
+{
+  int32 config_id = 1;
+  ETaskStatus status = 2;
+  repeated TaskUnitInfo task_list = 3;
+	int32 round_num = 4;		// 当前局数
+}
+
+message TaskUpdateProgressInfo
+{
+	int32 config_id = 1;      // 父任务配置ID
+  int32 task_unit_id = 2;   // 子任务ID
+  int32 progress = 3;       // 任务进度
+  int64 player_id = 4;      // 玩家ID
+}
+
+message PlayerTaskGroupInfo
+{
+	ErrorCode ErrorCode = 1;
+	TaskGroupInfo task = 2;       // 任务信息
+  int64 player_id = 3;          // 玩家ID
+}
+
+//聊天发送人
+message ChatSender
+{
+    int64 uid = 1;          // 发言人id
+    string name = 2;         // 发言人名字
+}
+
+//聊天消息
+message ChatMsgDetail
+{
+    int32         id = 1;          // 聊天消息唯一id,自增
+    ChatSender    sender = 2;      // 发言人id
+    int32         chat_at = 3;     // 发言时间
+    string        text = 4;        // 聊天文本
+}
+
+message FriendChatMsgCount
+{
+	int64 friend_uid = 1;          // 好友uid
+	int32 count = 2;               // 消息数量
+}
+
+//追踪系统设置信息
+message TraceSettingInfo
+{
+	int64      				key = 1;          // key值，客户端自定义
+	repeated 	int32       values = 2;       // value值,数组，客户端自定义
+}
+
+//角色信息
+message CharacterInfo
+{
+	int32 CharacterId = 1;	//角色ID
+	repeated int32 SkillIdList = 2;	//已激活的技能ID列表
+	int32 EquipedSkillId = 3;	//已装备的技能ID
+}
+
+//TODO 个人战绩信息
+message BattleRecordInfo
+{
+	int64 start_time 	= 1;     //对局开始时间
+    int64 end_time 		= 2;     //对局结束时间
+    int32 result 		= 3;     //对局结果，
+    int32 character_id 	= 4;     //英雄id
+    int32 map_id 		= 5;     //地图编号
+    int32 difficulty 	= 6;     //难度
+	int32 obtain		= 7;	 //收获
+	int32 benefit		= 8;	 //盈亏
+	int32 level			= 9;	 //评级
+}
+
+//天赋信息
+message TalentInfo
+{
+	int32 TalentId = 1;	//天赋ID
+	int32 TalentLevel = 2;	//天赋等级
+	int32 TalentStatus = 3;	//0:未解锁；1：已解锁未激活；2：已激活
+	int32 EnoughItemUpgrade = 4;	//是否足够物品激活或升级
+}
+
+//战略大招信息
+message StrategicSkillInfo
+{
+	int32 skill_id = 1;		//战略大招Id，目前只有这一个字段
+	int32 skill_status = 2;	//0:未解锁；1：已解锁
+}

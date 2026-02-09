@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package PBMsg;
+
+enum Define {
+  None = 0;   // 占位
+}
+
+enum InventoryType
+{
+  Invalid = 0;  // 占位，无意义。
+  MoneyHouse = 1; // 金库
+  WareHouse = 2; // 仓库
+  Shop = 3; // 商城
+  SDCBag = 4; // 搜打撤备战背包
+  EquipSys = 5; // 装备系统
+  CharList = 6; // 模型列表
+  StrategicSkill = 7;  // 战略技能
+  Max = 8;  // 最大值
+}
+
+// 任务状态枚举
+enum ETaskStatus
+{
+  Default       = 0;    // 占位用
+  InProgress    = 1;    // 执行中 已领取
+  Completed     = 2;    // 已经完成
+  Rewarded      = 3;    // 已领奖
+}

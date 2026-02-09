@@ -1,0 +1,282 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+
+package PBMsg;
+
+//拉取房间列表
+//tool:MSG_ID_C2SQueryRoomListMsg
+message C2SQueryRoomListMsg
+{
+	int32	Difficulty = 1;	//指定的难度等级, 0的话不指定
+	string  DSVersionFlag = 2;	//DS版本标识，一般为4位数字
+	string  BuildType = 3;	//构建类型，Shipping,Development
+}
+
+//拉取房间列表，返回
+//tool:MSG_ID_S2CQueryRoomListMsg
+message S2CQueryRoomListMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int32 Difficulty = 2;	//指定的难度等级, 0的话不指定
+	repeated RoomInfo RoomInfoList = 3;	//房间数据列表
+	RoomInfo LocatedRoomInfo = 4;	//自己所在的房间信息，没在房间的话，这里是空
+	int32	 MissLastRoom = 5;	//0: 不用起作用；1：上个对局因掉线而错过结算或被踢出
+}
+
+//创建房间
+//tool:MSG_ID_C2SCreateRoomMsg
+message C2SCreateRoomMsg
+{
+	string	RoomName = 1;	//房间名字
+	int32	Difficulty = 2;	//难度等级
+	string	Password = 3;	//房间密码，可以为空
+	int32   MapId = 4;		//地图标识
+	string  SpecifyDSIP = 5; //指定使用的DSIP。仅在开发测试时使用，正式模式填空
+	int32  SpecifyDSPort = 6; //指定使用的DS端口。仅在开发测试时使用，正式模式填0
+	string  DSVersionFlag = 7;	//DS版本标识，一般为4位数字
+	string  BuildType = 8;	//构建类型，Shipping,Development
+	string  ClientLogFullPath = 9;	//客户端日志文件的完整路径(格式是ip:具体路径； 例如：10.70.174.231-E:\\Run\\NeonGame-Shipping-55-254653-2511061758-CE\\Windows\\Neon\\Saved\\Logs\\NeonClient_20251111115837.log)
+	string  Branch = 10;	//分支名字，比如：trunk,CE
+}
+
+//创建房间，返回
+//tool:MSG_ID_S2CCreateRoomMsg
+message S2CCreateRoomMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	RoomInfo RoomInfo = 2;	//房间信息
+	string  SpecifyDSIP = 3; //指定使用的DSIP
+	int32  SpecifyDSPort = 4; //指定使用的DS端口
+	string  DSVersionFlag = 5;	//DS版本标识，一般为4位数字
+	string  BuildType = 6;	//构建类型，Shipping,Development
+	string RoomLogFullPath = 7;	//房间服务的日志文件的完整路径
+	string  Branch = 8;	//分支名字，比如：trunk,CE
+	string AudioSDKToken = 9;  //语音token
+}
+
+//加入房间
+//tool:MSG_ID_C2SJoinRoomMsg
+message C2SJoinRoomMsg
+{
+	int64	RoomId = 1;	//房间号
+	string	Password = 2;	//房间密码
+	string  DSVersionFlag = 3;	//DS版本标识，一般为4位数字
+	string  BuildType = 4;	//构建类型，Shipping,Development
+	string  ClientLogFullPath = 5;	//客户端日志文件的完整路径(格式是ip:具体路径； 例如：10.70.174.231-E:\\Run\\NeonGame-Shipping-55-254653-2511061758-CE\\Windows\\Neon\\Saved\\Logs\\NeonClient_20251111115837.log)
+	string  Branch = 6;	//分支名字，比如：trunk,CE
+}
+
+//加入房间，返回
+//tool:MSG_ID_S2CJoinRoomMsg
+message S2CJoinRoomMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	RoomInfo RoomInfo = 2;	//房间信息
+	string  DSVersionFlag = 3;	//DS版本标识，一般为4位数字
+	string  BuildType = 4;	//构建类型，Shipping,Development
+	string  RoomLogFullPath = 5;	//房间服务的日志文件的完整路径
+	string  Branch = 6;	//分支名字，比如：trunk,CE
+	string  AudioSDKToken = 7;  //语音token
+}
+
+//修改房间信息
+//tool:MSG_ID_C2SModifueRoomMsg
+message C2SModifueRoomMsg
+{
+	int32 DataType 	= 1; 	//1:房间名字; 2:难度等级; 3:房间密码; 4:地图标识
+	int32 IntValue	= 2;	//整型值
+	string StrValue = 3;	//字符串值
+}
+
+//修改房间信息，返回
+//tool:MSG_ID_S2CModifueRoomMsg
+message S2CModifueRoomMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int32 DataType		= 2; 	//1:房间名字; 2:难度等级; 3:房间密码; 4:地图标识
+	int32 IntValue 		= 3;	//整型值
+	string StrValue 	= 4;	//字符串值
+}
+
+//修改房间信息，通知
+//tool:MSG_ID_S2CNotifyModifueRoomMsg
+message S2CNotifyModifueRoomMsg
+{
+	RoomInfo RoomInfo = 1;	//房间信息
+}
+
+
+//房间成员信息通知
+//tool:MSG_ID_S2CNotifyRoomMemberMsg
+message S2CNotifyRoomMemberMsg
+{
+	int64 RoomId = 1;	//房间号，用于检验
+	repeated RoomMemberInfo RoomMemberInfoList = 2;	//房间成员信息列表
+}
+
+//离开房间
+//tool:MSG_ID_C2SLeaveRoomMsg
+message C2SLeaveRoomMsg
+{
+}
+
+//离开房间，返回
+//tool:MSG_ID_S2CLeaveRoomMsg
+message S2CLeaveRoomMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+}
+
+//进了房间的成员，修改准备状态
+//tool:MSG_ID_C2SRoomReadyMsg
+message C2SRoomReadyMsg
+{
+	int32 ReadyStatus = 1;	//修改装备状态
+}
+
+//进了房间的成员，修改准备状态，返回
+//tool:MSG_ID_S2CRoomReadyMsg
+message S2CRoomReadyMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int32 ReadyStatus = 2;	//修改装备状态
+}
+
+//房主请求开启房间
+//tool:MSG_ID_C2SRoomStartMsg
+message C2SRoomStartMsg
+{
+	string CustomMap = 1;	//自定义地图，开发时使用
+}
+
+//房主请求开启房间，返回
+//tool:MSG_ID_S2CRoomStartMsg
+message S2CRoomStartMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	string  MapName = 2;	//地图路径加名字                    // 20260204, 已废弃，可删除
+	string  DownloadLink = 3;	//PCG模式下的下载pak文件地址	// 20260204, 已废弃，可删除
+	RoomInfo LocatedRoomInfo = 4;	//自己所在的房间信息
+	string CustomMap = 5;	//自定义地图，开发时使用			// 20260204, 已废弃，可删除
+}
+
+//开启房间通知
+//tool:MSG_ID_S2CNotifyRoomStartMsg
+message S2CNotifyRoomStartMsg
+{
+	string	DSIP 	= 1; 	//DS的IP                         // 20260204, 已废弃，可删除
+	int32  	DSPort 	= 2; 	//DS的端口                        // 20260204, 已废弃，可删除
+	string  DsLogFullPath = 3;	//DS的日志文件的完整路径
+	string  DownloadLink = 4;	//PCG模式下的下载pak文件地址   // 20260204, 已废弃，可删除
+	string  MapName = 5;	//地图路径加名字                   // 20260204, 已废弃，可删除
+	string CustomMap = 6;	//自定义地图，开发时使用            // 20260204, 已废弃，可删除
+}
+
+//开局后中途加入游戏
+//tool:MSG_ID_C2SOpenGameMidwayMsg
+message C2SOpenGameMidwayMsg
+{
+}
+
+//开局后中途加入游戏，返回
+//tool:MSG_ID_S2COpenGameMidwayMsg
+message S2COpenGameMidwayMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	string	DSIP 	= 2; 	//DS的IP
+	int32  	DSPort 	= 3; 	//DS的端口
+}
+  
+//拉取房间成员信息列表
+//tool:MSG_ID_C2SQueryRoomMemberMsg
+message C2SQueryRoomMemberMsg
+{
+}
+
+//拉取房间成员信息，返回
+//tool:MSG_ID_S2CQueryRoomMemberMsg
+message S2CQueryRoomMemberMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 RoomId = 2;	//房间号，用于检验
+	repeated RoomMemberInfo RoomMemberInfoList = 3;	//房间成员信息列表
+}
+
+
+//Client发送DS命令字符串到GS进行转发
+//tool:MSG_ID_C2SCommandMsg
+message C2SCommandMsg
+{
+	string CommandText = 1;
+	string DsIp = 2;
+	int32 DsPort = 3;
+}
+
+//Client发送DS命令字符串到GS进行转发，返回
+//tool:MSG_ID_S2CCommandMsg
+message S2CCommandMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	string CommandText = 2;
+	string DsIp = 3;
+	int32 DsPort = 4;
+}
+
+//通知客户端，DS程序启动失败或者已经崩溃退出
+//tool:MSG_ID_S2CNotifyRoomDsAbnormalExitMsg
+message S2CNotifyRoomDsAbnormalExitMsg
+{
+	string	DSIP 	= 1; 	//DS的IP
+	int32  	DSPort 	= 2; 	//DS的端口
+	int32  	AbnormalReason 	= 3; 	//异常原因，1：启动失败;2崩溃退出;3:有玩家获取PCG地图失败，房间退出
+}
+
+//客户端掉线或退出，重进游戏，对原房间进行处理
+//tool:MSG_ID_C2SPreRoomSelectMsg
+message C2SPreRoomSelectMsg
+{
+	int32 Select = 1;	//1:重进；2：放弃
+}
+
+//客户端掉线或退出，重进游戏，对原房间进行处理，返回
+//tool:MSG_ID_S2CPreRoomSelectMsg
+message S2CPreRoomSelectMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int32 Select = 2;	//1:重进；2：放弃
+}
+
+//客户端拉取PlayMode表配置
+//tool:MSG_ID_C2SQueryPlayModeCfgMsg
+message C2SQueryPlayModeCfgMsg
+{
+}
+
+//客户端拉取PlayMode表配置，返回
+//tool:MSG_ID_S2CQueryPlayModeCfgMsg
+message S2CQueryPlayModeCfgMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	repeated PlayModeCfg PlayModeCfgList = 2;	//PlayMode配置表 列表
+}
+
+
+
+//客户端报告获取PCG地图进度
+//tool:MSG_ID_CSReportPcgStepReq
+message CSReportPcgStepReq
+{
+	int32 Step = 1;		//进度值，1：开始下载; 2：下载中，更新进度; 3:下载完成; 4:下载失败; 5:加载失败
+	int32 Progress = 2;	//下载进度
+}
+
+//客户端报告获取PCG地图进度，返回
+//tool:MSG_ID_CSReportPcgStepRsp
+message CSReportPcgStepRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int32 Step = 2;
+	int32 Progress = 3;	//下载进度
+}
+

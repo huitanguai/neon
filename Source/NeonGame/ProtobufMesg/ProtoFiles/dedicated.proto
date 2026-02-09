@@ -1,0 +1,288 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+
+package PBMsg;
+
+//拉起DS服务器
+//tool:MSG_ID_C2SReqStartDSMsg
+message C2SReqStartDSMsg
+{
+  int32 DsCount = 1; //拉起DS服务器的个数
+  string  SpecifyDSIP = 2; //指定使用的DSIP
+  int32  SpecifyDSPort = 3; //指定使用的DS端口
+}
+
+//拉起DS服务器 回包
+//tool:MSG_ID_S2CReqStartDSMsg
+message S2CReqStartDSMsg
+{
+  ErrorCode ErrorCode  = 1;
+  int32 DsCount    = 2; //拉起DS服务器的个数
+}
+
+//关闭DS服务器
+//tool:MSG_ID_C2SReqStopDSMsg
+message C2SReqStopDSMsg
+{
+  int32 DSID = 1; //要关闭的DSID
+}
+
+//关闭DS服务器 回包
+//tool:MSG_ID_S2CReqStopDSMsg
+message S2CReqStopDSMsg
+{
+  ErrorCode ErrorCode  = 1;
+  int32 DSID = 2; //要关闭的DSID
+}
+
+//拉取DS服务器信息列表
+//tool:MSG_ID_C2SReqDSListMsg
+message C2SReqDSListMsg
+{
+}
+
+//拉取DS服务器信息列表 回包
+//tool:MSG_ID_S2CReqDSListMsg
+message S2CReqDSListMsg
+{
+  ErrorCode ErrorCode  = 1;
+  repeated DSInfo DSInfoList = 2; //DS服务器信息
+}
+
+//申请匹配，获得DS地址
+//tool:MSG_ID_C2SReqMatchMsg
+message C2SReqMatchMsg
+{
+  int64  PlayerUid = 1;   //玩家Uid  备注：目前还没有建立从链接获得UID的机制，所以暂时由前端传上来
+}
+
+//申请匹配，获得DS地址,回包
+//tool:MSG_ID_S2CReqMatchMsg
+message S2CReqMatchMsg
+{
+  ErrorCode ErrorCode  = 1;
+  int64 PlayerUid = 2; //玩家Uid
+  DSInfo DSInfo = 3;    //DS服务器信息
+}
+
+///匹配成功，gamesvr通知游戏开始
+//tool:MSG_ID_S2CNtyGameBeginMsg
+message S2CNtyGameBeginMsg
+{
+  DSInfo DSInfo = 1;    //DS服务器信息
+  repeated PlayerInfo PlayerInfoList = 2; //玩家信息列表
+}
+
+
+//DS服务器启动完成，通知gamesvr
+//tool:MSG_ID_C2SDSNtyPullUpMsg
+message C2SDSNtyPullUpMsg
+{
+  int32 DSID = 1;   //DS服务器的ID
+  string IP = 2; //DS服务器的IP
+  int32 Port     = 3; //DS服务器的端口
+  string UniqueId = 4;	//DS服务器唯一标识
+  string Pid 		= 5;	//DS服务器pid
+}
+
+//DS服务器启动完成，gamesvr回包
+//tool:MSG_ID_S2CDSNtyPullUpMsg
+message S2CDSNtyPullUpMsg
+{
+  ErrorCode ErrorCode  = 1;
+  int32 DSID = 2;   //DS服务器的ID
+  string IP = 3; //DS服务器的IP
+  int32 Port     = 4; //DS服务器的端口
+  string UniqueId = 5;	//DS服务器唯一标识
+  string Pid 		= 6;	//DS服务器pid
+  RoomInfo RoomInfo = 7;	//房间信息
+  repeated RoomMemberInfo RoomMemberInfoList = 8;	//房间成员信息列表
+  string RoomLogFullPath = 9;	//房间服务的日志文件的完整路径
+}
+
+//玩家的房间数据发生了改变,gamesvr主动发通知给DS
+//tool:MSG_ID_S2CNtyMemberInfoChangeMsg
+message S2CNtyMemberInfoChangeMsg
+{
+  int64 PlayerUUID = 1;
+  int32 EnterStatus = 2;		//进入房间的状态，0:未进入；1：已进入；2：中途离线；3：退出对局
+}
+
+//玩家进入DS服务器
+//tool:MSG_ID_C2SDSNtyJoinMsg
+message C2SDSNtyJoinMsg
+{
+  int32   DSID      = 1;   //DS服务器的ID
+  int64  PlayerUid = 2;   //玩家Uid
+}
+
+//玩家进入DS服务器，回包
+//tool:MSG_ID_S2CDSNtyJoinMsg
+message S2CDSNtyJoinMsg
+{
+  ErrorCode   ErrorCode  = 1;
+  int32   DSID      = 2;   //DS服务器的ID
+  int64  PlayerUid = 3;   //玩家Uid
+}
+
+
+//玩家离开DS服务器
+//tool:MSG_ID_C2SDSNtyLeaveMsg
+message C2SDSNtyLeaveMsg
+{
+  int32   DSID      = 1;   //DS服务器的ID
+  int64  PlayerUid 	= 2;   //玩家Uid
+  int32  Reason 	= 3;   //离开原因
+}
+
+//玩家离开DS服务器，回包
+//tool:MSG_ID_S2CDSNtyLeaveMsg
+message S2CDSNtyLeaveMsg
+{
+  ErrorCode   ErrorCode  = 1;
+  int32   DSID      = 2;   //DS服务器的ID
+  int64  PlayerUid = 3;   //玩家Uid
+  int32  Reason 	= 4;   //离开原因
+}
+
+
+//对局已经结束，通知gamesvr
+//tool:MSG_ID_C2SDSNtyExitMsg
+message C2SDSNtyExitMsg
+{
+  int32 DSID = 1;   //DS服务器的ID
+}
+
+//对局已经结束，gamesvr回包
+//tool:MSG_ID_S2CDSNtyExitMsg
+message S2CDSNtyExitMsg
+{
+  ErrorCode ErrorCode  = 1;
+  int32 DSID = 2;   //DS服务器的ID
+}
+
+
+//DS向gamesvr发送心跳
+//tool:MSG_ID_C2SDSNtyHeartBeatMsg
+message C2SDSNtyHeartBeatMsg
+{
+  int32 DSID = 1;   //DS服务器的ID
+}
+
+//DS向gamesvr发送心跳，回包
+//tool:MSG_ID_S2CDSNtyHeartBeatMsg
+message S2CDSNtyHeartBeatMsg
+{
+  ErrorCode ErrorCode  = 1;
+}
+
+//DS向gamesvr拉取玩家装备信息
+//tool:MSG_ID_C2SDSQueryEquipMsg
+message C2SDSQueryEquipMsg
+{
+  repeated int64 PlayerUidList = 1;   //要拉取的玩家UID列表
+}
+
+//DS向gamesvr拉取玩家装备信息，回包
+//tool:MSG_ID_S2CDSQueryEquipMsg
+message S2CDSQueryEquipMsg
+{
+  ErrorCode ErrorCode  = 1;
+  repeated int64 PlayerUidList = 2;   //要拉取的玩家UID列表
+}
+
+//DS通知gamesvr已经准备就绪
+//tool:MSG_ID_C2SDSNtyReadyMsg
+message C2SDSNtyReadyMsg
+{
+	int32 DSID = 1;   //DS服务器的ID
+}
+
+//DS通知gamesvr已经准备就绪，回包
+//tool:MSG_ID_S2CDSNtyReadyMsg
+message S2CDSNtyReadyMsg
+{
+  ErrorCode ErrorCode  = 1;
+  int32 DSID = 2;   //DS服务器的ID
+}
+
+//DS对局结算
+//tool:MSG_ID_C2SDSNtySettlementMsg
+message C2SDSNtySettlementMsg
+{
+	int32 DSID = 1;   //DS服务器的ID
+  repeated SettleInfo SettleInfoList = 2;  // 玩家结算信息列表
+  int32 map_id = 3;     // 地图ID
+}
+
+//DS对局结算，返回
+//tool:MSG_ID_S2CDSNtySettlementMsg
+message S2CDSNtySettlementMsg
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int32 DSID = 2;   //DS服务器的ID
+}
+
+//GS对DS发送命令字符串
+//tool:MSG_ID_S2CGSNtyCommandMsg
+message S2CGSNtyCommandMsg
+{
+	string CommandText = 1;
+}
+
+//有玩家因为各种原因被踢,gamesvr主动发通知给DS
+//tool:MSG_ID_S2CNtyKickOutMemberMsg
+message S2CNtyKickOutMemberMsg
+{
+  int64 PlayerUUID = 1;			//被踢的玩家UID
+  int32 KickOutReason = 2;		//被踢的原因，1：房主操作；2：GM操作；3：离开超时
+}
+
+//DS发送BI Log 数据埋点日志
+//tool:MSG_ID_C2SDSLogBIReportMsg
+message C2SDSLogBIReportMsg
+{
+  repeated BILogFlow Logs = 1;    // BI埋点日志
+  int32 DSID = 2;                 // DSID
+  int64 PlayerID = 3;             // 玩家ID
+}
+
+//tool:MSG_ID_S2CDSLogBIReportMsg
+message S2CDSLogBIReportMsg
+{
+  ErrorCode ErrorCode = 1;
+}
+
+// 子任务进度更新
+//tool:MSG_ID_CSDSATaskUnitProgressUpdateReq
+message CSDSATaskUnitProgressUpdateReq
+{
+  int32 ds_id = 1;          // DSID
+  repeated TaskUpdateProgressInfo update_list = 2;
+}
+
+//tool:MSG_ID_CSDSATaskUnitProgressUpdateRsp
+message CSDSATaskUnitProgressUpdateRsp
+{
+  ErrorCode ErrorCode = 1;
+  repeated PlayerTaskGroupInfo update_result = 2;
+}
+
+// 完成子任务
+//tool:MSG_ID_CSDSATaskUnitFinishReq
+message CSDSATaskUnitFinishReq
+{
+  int32 ds_id = 1;       // DSID
+  int32 config_id = 2;      // 父任务ID
+  int32 task_unit_id = 3;   // 子任务ID
+  int64 player_id = 4;   // 玩家ID
+}
+
+//tool:MSG_ID_CSDSATaskUnitFinishRsp
+message CSDSATaskUnitFinishRsp
+{
+  ErrorCode ErrorCode = 1;    // 错误码
+  TaskGroupInfo task = 2;     // 任务信息
+  int64 player_id = 3;        // 玩家ID
+}

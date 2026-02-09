@@ -1,0 +1,5 @@
+
+[
+    {"AngelscriptType": "AGameLogTest", "AngelscriptFunctions": ["BeginPlay", "Tick" ]},
+    {"AngelscriptType": "AGameLogTesta", "AngelscriptFunctions": "fdsafdsafds"}
+]

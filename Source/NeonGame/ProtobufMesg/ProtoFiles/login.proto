@@ -1,0 +1,181 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+
+package PBMsg;
+
+//tool:MSG_ID_C2STestPbMsg
+message C2STestPbMsg
+{
+	  string TestStr = 1;
+	  bytes TestBytes = 2;
+	  int64 TestIntA = 3;
+	  int32 TestInt = 4;
+	  map<int32, int32> maptest = 5;
+	  repeated int32 repeatedInt = 6;
+	  optional int32 testopt = 7;
+}
+
+//tool:MSG_ID_S2CTestPbMsg
+message S2CTestPbMsg
+{
+  int32 ErrorCode      = 1;
+  AccountRoleInfo UserInfo     = 2;
+  map<int32, int32> MapTest = 3;
+  map<int32, AccountRoleInfo> MapUser = 4;
+  repeated int32 RepeatedInt = 5;
+  repeated AccountRoleInfo RepeatedUserInfo = 6;
+  optional int32 testopt = 7;
+  optional AccountRoleInfo TestOptUser = 8;
+  bytes TestByte = 9;
+	string TestStr = 10;
+}
+
+// 登录。AccessToken由gsdk给出。
+//tool:MSG_ID_C2SAccountLoginMsg
+message C2SAccountLoginMsg
+{
+	bool IsGuest = 1;
+	string AccountUUID = 2;
+	string AccessToken = 3;
+	string DeviceID = 4;
+}
+
+// 账号登录后，从服务器检索出已经创建的角色并返回给client
+//tool:MSG_ID_S2CAccountLoginMsg
+message S2CAccountLoginMsg
+{
+	ErrorCode ErrorCode = 1; // 0 代表登录成功
+	optional AccountRoleInfo CreatedRoleInfo = 2;  // 账号下的角色，为空代表新新登录的玩家，需要走创建角色的流程。
+	RoleInitInfo RoleInitInfo = 3;  // 角色信息
+	string InnerToken = 4;	//后端生成的内部token，断线重连时使用
+}
+
+// 【内网开发】非正式登录，不使用gsdk的账号服务
+//tool:MSG_ID_C2SInternalAccountLoginMsg
+message C2SInternalAccountLoginMsg
+{
+	string UserName = 1;  // 用户名
+}
+
+//tool:MSG_ID_S2CInternalAccountLoginMsg
+message S2CInternalAccountLoginMsg
+{
+	ErrorCode ErrorCode = 1; // 0 代表登录成功
+	optional AccountRoleInfo CreatedRoleInfo = 2;  // 账号下的角色，为空代表新新登录的玩家，需要走创建角色的流程。
+	RoleInitInfo RoleInitInfo = 3;  // 角色信息
+	string InnerToken = 4;	//后端生成的内部token，断线重连时使用
+}
+
+// 新建角色
+//tool:MSG_ID_C2SCreateAccountRoleMsg
+message C2SCreateAccountRoleMsg
+{
+	string NickName = 1;  // 玩家昵称
+}
+	
+
+//tool:MSG_ID_S2CCreateAccountRoleMsg
+message S2CCreateAccountRoleMsg
+{
+	ErrorCode ErrorCode = 1;
+	AccountRoleInfo NewRoleInfo = 2;
+	RoleInitInfo RoleInitInfo = 3;
+	string InnerToken = 4;	//后端生成的内部token，断线重连时使用
+}
+
+// 修改昵称
+//tool:MSG_ID_C2SModifyPlayerNameMsg
+message C2SModifyPlayerNameMsg
+{
+	string NickName = 1;	// 玩家昵称
+}
+
+//tool:MSG_ID_S2CModifyPlayerNameMsg
+message S2CModifyPlayerNameMsg
+{
+	ErrorCode ErrorCode = 1;
+	string NickName = 2;  // 修改后的名字
+}
+
+// 心跳
+//tool:MSG_ID_C2SHeartbeatMsg
+message C2SHeartbeatMsg
+{
+
+}
+
+// 心跳
+//tool:MSG_ID_S2CHeartbeatMsg
+message S2CHeartbeatMsg
+{
+  ErrorCode ErrorCode      = 1;    // 错误码
+}
+
+// 角色登录初始数据同步完成
+//tool:MSG_ID_C2SFinishSyncRoleInitDataMsg
+message C2SFinishSyncRoleInitDataMsg
+{
+
+}
+
+//tool:MSG_ID_S2CFinishSyncRoleInitDataMsg
+message S2CFinishSyncRoleInitDataMsg
+{
+	ErrorCode ErrorCode = 1;
+}
+
+// 切换角色
+//tool:MSG_ID_C2SCharacterSelectMsg
+message C2SCharacterSelectMsg
+{
+	int32 CharacterConfigID = 1;
+}
+
+// 切换角色回包
+//tool:MSG_ID_S2CCharacterSelectMsg
+message S2CCharacterSelectMsg
+{
+	ErrorCode ErrorCode = 1;
+	int32 CharacterConfigID = 2;
+}
+
+
+// 发送GM指令
+//tool:MSG_ID_C2SServerCheatMsg
+message C2SServerCheatMsg
+{
+	string Cmd = 1;		// 指令名
+	string Args = 2;	// 指令参数，多个参数用空格隔开
+}
+
+
+// GM 指令回包
+//tool:MSG_ID_S2CServerCheatMsg
+message S2CServerCheatMsg
+{
+	ErrorCode ErrorCode = 1;
+}
+
+
+//tool:MSG_ID_C2SReconnectLoginMsg
+message C2SReconnectLoginMsg
+{
+	int64 PlayerUUID = 1;
+	string InnerToken = 2;	//后端生成的内部token
+}
+
+//tool:MSG_ID_S2CReconnectLoginMsg
+message S2CReconnectLoginMsg
+{
+	ErrorCode ErrorCode = 1; // 0 代表登录成功
+	RoleInitInfo RoleInitInfo = 2;  // 角色信息
+	string InnerToken = 3;	//后端生成的内部token，对比c2s那边协议，此处token有可能会刷新
+}
+
+//服务器通知客户端，玩家账号被强制登出
+//tool:MSG_ID_S2CNotifyLogoutMsg
+message S2CNotifyLogoutMsg
+{
+	ErrorCode ErrorCode = 1; //使用错误码作为原因，可能的值是： OtherDeviceLogin(其他终端登录相同账号(顶号)),AdminKickOut(被管理员踢下线),ServerMaintenance(服务器维护)
+}

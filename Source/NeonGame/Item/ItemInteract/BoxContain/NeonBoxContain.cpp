@@ -1,0 +1,1173 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+
+#include "NeonBoxContain.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Components/WidgetComponent.h"
+#include "Components/InputComponent.h"
+#include "Engine/World.h"
+#include "Engine/NetDriver.h"
+#include "Engine/AssetManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Net/UnrealNetwork.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "NiagaraComponent.h"
+#include "TimerManager.h"
+#include "DataRegistrySubsystem.h"
+#include "DTAccess/DTAccessSystem.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
+#include "Input/LyraInputComponent.h"
+#include "Character/LyraCharacter.h"
+#include "Player/LyraPlayerState.h"
+#include "Player/LyraPlayerController.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/GameStateBase.h"
+//#include "Inventory/LyraInventoryManagerComponent.h"
+#include "Inventory/LyraInventoryItemInstance.h"
+#include "Inventory/InventoryFragment_SetStats.h"
+#include "Item/ItemData.h"
+#include "Item/NeonBackpackComponent.h"
+#include "Item/ItemManagerSubsystem.h"
+#include "Item/NeonItemGlobalGameSetting.h"
+#include "Item/ItemInteract/BoxContain/BoxContainData.h"
+#include "Item/ItemInteract/BoxContain/NeonBoxShowActor.h"
+#include "Item/ItemInteract/InteractAction/InteractActions.h"
+#include "TableExported/RowStruct/Item_RowStruct.h"
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystem/Abilities/LyraGameplayAbility.h"
+#include "AbilitySystem/LyraAbilitySystemComponent.h"
+#include "UI/IndicatorSystem/IndicatorDescriptor.h"
+#include "UI/IndicatorSystem/LyraIndicatorManagerComponent.h"
+#include "Blueprint/UserWidget.h"
+#include "Tools/NeonBlueprintFunctionLibrary.h"
+#include "AkGameplayStatics.h"
+#include "LyraLogChannels.h"
+#include "Task/TaskStateTreeType.h"
+#include "Tools/NeonLogSetting.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(NeonBoxContain)
+
+class FLifetimeProperty;
+
+
+// Sets default values
+ANeonBoxContain::ANeonBoxContain()
+{
+ 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("DefaultRoot"));
+}
+
+// Called when the game starts or when spawned
+void ANeonBoxContain::BeginPlay()
+{
+	Super::BeginPlay();
+	//this->SetActorTickEnabled(false);
+	BeginPlayAS();
+	LoadCustomResources();
+	InitActions(GetInteractAction());
+}
+
+void ANeonBoxContain::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+
+	ENetMode TNetMode = GetNetMode();
+	if (TNetMode == ENetMode::NM_DedicatedServer) return;
+	if (Indicator.IsValid())
+	{
+		Indicator->UnregisterIndicator();
+		Indicator = nullptr;
+		IndicatorWidget = nullptr;
+	}
+	EndPlayAS(EndPlayReason);
+	DoEndActions(GetInteractAction());
+	DoEndActions(GetDynamicInteractAction());
+}
+
+// Called every frame
+void ANeonBoxContain::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!IsThisClassTick(StaticClass()->GetFName())) return;
+
+	TickFallTime(DeltaTime);
+}
+
+void ANeonBoxContain::OnConstruction(const FTransform& Transform)
+{
+	ENetMode AcNetMode = GetNetMode();
+	if (AcNetMode != ENetMode::NM_Client)
+	{
+		ConstructionCustomComponents();
+		return;
+	}
+}
+
+void ANeonBoxContain::BeginPlayAS_Implementation()
+{
+}
+
+void ANeonBoxContain::EndPlayAS_Implementation(const EEndPlayReason::Type EndPlayReason)
+{
+}
+
+void ANeonBoxContain::OnConstructionCustomComp()
+{
+	OnConstructionCustomCompAS();
+}
+
+void ANeonBoxContain::OnConstructionCustomCompAS_Implementation()
+{
+	
+}
+
+ECheckInteractResult ANeonBoxContain::CheckOverlap(AActor* OtherActor)
+{
+	if (IsPendingKillPending() || !IsValid(this) || !IsValid(OtherActor))
+	{
+		return ECheckInteractResult::None;
+	}
+	if (!CheckReadyBeInteract()) return ECheckInteractResult::None;
+
+	ALyraCharacter* Character = Cast<ALyraCharacter>(OtherActor);
+	if (nullptr == Character) return ECheckInteractResult::None;
+	APlayerState* PlayerState = Character->GetPlayerState();
+	if (nullptr == PlayerState) return ECheckInteractResult::None;
+
+	float Dist = (OtherActor->GetActorLocation() - GetActorLocation()).SizeSquared2D();
+	if (Dist <= _VisibleRadiusSquared)
+	{
+		if (!VisibleOverlappingActors.Contains(PlayerState))
+		{
+			OnVisibleOverlapBegin(OtherActor);
+			if (IsPendingKillPending() || !IsValid(this))
+			{
+				return ECheckInteractResult::None;
+			}
+			StartVisibleActions(Character, GetInteractAction());
+			StartVisibleActions(Character, GetDynamicInteractAction());
+			VisibleOverlappingActors.Add(PlayerState);
+			return ECheckInteractResult::InVisible;
+		}
+	}
+	else
+	{
+		if (VisibleOverlappingActors.Contains(PlayerState))
+		{
+			OnVisibleOverlapEnd(OtherActor);
+			if (IsPendingKillPending() || !IsValid(this))
+			{
+				return ECheckInteractResult::None;
+			}
+			EndVisibleActions(Character, GetInteractAction());
+			EndVisibleActions(Character, GetDynamicInteractAction());
+			VisibleOverlappingActors.Remove(PlayerState);
+		}
+	}
+
+	if (Dist <= _InteractRadiusSquared)
+	{
+		if (!InteractOverlappingActors.Contains(PlayerState))
+		{
+			//OnInteractOverlapBegin(OtherActor);
+			StartInteractableActions(Character, GetInteractAction());
+			StartInteractableActions(Character, GetDynamicInteractAction());
+			InteractOverlappingActors.Add(PlayerState);
+		}
+		else
+		{
+			if (!CheckInteract(Character))
+			{
+				OnInteractOverlapEnd(OtherActor);
+				EndInteractableActions(Character, GetInteractAction());
+				EndInteractableActions(Character, GetDynamicInteractAction());
+				InteractOverlappingActors.Remove(PlayerState);
+				return ECheckInteractResult::None;
+			}
+		}
+		return ECheckInteractResult::InInteract;
+	}
+	else
+	{
+		if (InteractOverlappingActors.Contains(PlayerState))
+		{
+			OnInteractOverlapEnd(OtherActor);
+			if (IsPendingKillPending() || !IsValid(this))
+			{
+				return ECheckInteractResult::None;
+			}
+			EndVisibleActions(Character, GetInteractAction());
+			EndVisibleActions(Character, GetDynamicInteractAction());
+			InteractOverlappingActors.Remove(PlayerState);
+		}
+	}
+	return ECheckInteractResult::None;
+}
+
+void ANeonBoxContain::OnVisibleOverlapBegin(AActor* OtherActor)
+{
+	ENetMode AcNetMode = OtherActor->GetNetMode();
+	ENetRole AcLocalRole = OtherActor->GetLocalRole();
+	if (AcNetMode == ENetMode::NM_DedicatedServer) return;
+	if (AcLocalRole == ENetRole::ROLE_SimulatedProxy) return;
+	ALyraCharacter* LC = Cast<ALyraCharacter>(OtherActor);
+	if (!IsValid(LC))  return;
+	if (!LC->IsLocallyControlled()) return;
+	if (!CheckVisible(LC)) return;
+	ShowItemVisibility(LC);
+}
+
+void ANeonBoxContain::OnVisibleOverlapEnd(AActor* OtherActor)
+{
+	ENetMode AcNetMode = OtherActor->GetNetMode();
+	ENetRole AcLocalRole = OtherActor->GetLocalRole();
+	if (AcNetMode == ENetMode::NM_DedicatedServer) return;
+	if (AcLocalRole == ENetRole::ROLE_SimulatedProxy)  return;
+	ALyraCharacter* LC = Cast<ALyraCharacter>(OtherActor);
+	if (!IsValid(LC))  return;
+	if (!LC->IsLocallyControlled()) return;
+	HideItemVisibility(LC);
+}
+
+bool ANeonBoxContain::OnInteractOverlapBegin(AActor* OtherActor)
+{
+	
+	ENetMode AcNetMode = OtherActor->GetNetMode();
+	ENetRole AcLocalRole = OtherActor->GetLocalRole();
+	if (AcNetMode == ENetMode::NM_DedicatedServer) return false;
+	if (AcLocalRole == ENetRole::ROLE_SimulatedProxy)  return false;
+	ALyraCharacter* LC = Cast<ALyraCharacter>(OtherActor);
+	if (AbleInteractActors.Contains(LC->GetLyraPlayerState())) return false;
+	if (!IsValid(LC)) return false;
+	if (!LC->IsLocallyControlled()) return false;
+	if (!CheckInteract(LC)) return false;
+	ShowItemInteract(LC);
+	return true;
+}
+
+void ANeonBoxContain::OnInteractOverlapEnd(AActor* OtherActor)
+{
+	ENetMode AcNetMode = OtherActor->GetNetMode();
+	ENetRole AcLocalRole = OtherActor->GetLocalRole();
+	if (AcNetMode == ENetMode::NM_DedicatedServer) return;
+	if (AcLocalRole == ENetRole::ROLE_SimulatedProxy)  return;
+	if (!OtherActor->IsA<ALyraCharacter>()) return;
+	ALyraCharacter* LC = Cast<ALyraCharacter>(OtherActor);
+	if (!AbleInteractActors.Contains(LC->GetLyraPlayerState())) return;
+	if (!IsValid(LC))  return;
+	if (!LC->IsLocallyControlled()) return;
+	HideItemInteract(LC);
+}
+
+void ANeonBoxContain::LoadCustomResources()
+{ 
+	if (GetID() < 0) return;
+	const FBoxContainData* BoxContainData = UNeonBlueprintFunctionLibrary::GetFBoxContainDataByID(GetID());
+	if (nullptr == BoxContainData) return;
+	UDTAccessSystem* DTAccessSystem = UDTAccessSystem::Get();
+	if (nullptr == DTAccessSystem) return;
+	const FBoxContainTypeIDConfig* BoxContainTypeIDData = DTAccessSystem->FindRow<FBoxContainTypeIDConfig>(
+	TEXT("BoxContainTypeIDConfig"), FName(FString::FromInt(BoxContainData->BoxContainTypeID)));
+	if (nullptr == BoxContainTypeIDData)
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::LoadCustomResources not has FBoxContainTypeIDConfig BoxContainTypeID: %d"), BoxContainData->BoxContainTypeID);
+		return;
+	}
+	CacheBoxContainTypeID = BoxContainData->BoxContainTypeID;
+	_VisibleRadius = BoxContainTypeIDData->VisibleRadius;
+	_VisibleRadiusSquared = _VisibleRadius * _VisibleRadius;
+	_InteractRadiusSquared = BoxContainTypeIDData->InteractRadius * BoxContainTypeIDData->InteractRadius;
+	IndicatorWidgetSoftClass = BoxContainTypeIDData->IndicatorWidgetClass;
+	FStreamableManager& StreamableManager = UAssetManager::GetStreamableManager();
+	TWeakObjectPtr<ANeonBoxContain> WeakThis = MakeWeakObjectPtr(this);
+	TSoftObjectPtr<UInputAction> InteractInputActionSoft = BoxContainTypeIDData->InteractInputAction;
+	StreamableManager.RequestAsyncLoad(InteractInputActionSoft.ToSoftObjectPath(),
+	[WeakThis, InteractInputActionSoft]()
+	{
+		if (!WeakThis.IsValid()) return;
+		WeakThis->InteractInputAction = InteractInputActionSoft.Get();
+	});
+	
+}
+
+void ANeonBoxContain::OnInteractInput(ALyraCharacter* Interacter, int64 PUID)
+{
+	StartInteractActions(Interacter, GetInteractAction());
+	StartInteractActions(Interacter, GetDynamicInteractAction());
+	OnInteractInputAS(Interacter);
+}
+
+void ANeonBoxContain::OnInteractInputAS_Implementation(ALyraCharacter* Interacter)
+{
+	if (!IsValid(Interacter)) return;
+	UNeonBackpackComponent* BackpackC = Interacter->GetBackpackComponent();
+	if (!IsValid(BackpackC)) return;
+	BackpackC->ApplyOpenBoxContain(ItemInstanceIndex);
+}
+
+void ANeonBoxContain::BindInteractAction(ALyraCharacter* LC)
+{
+	if (!IsValid(LC)) return;
+	ULyraInputComponent* IC = Cast<ULyraInputComponent>(LC->InputComponent);
+	if (!IsValid(IC)) return;
+	ALyraPlayerState* State = LC->GetLyraPlayerState();
+	if (!IsValid(State)) return;
+	int64 UID = State->GetPlayerUID();
+	if (IC && !IABindHandles.Contains(UID))
+	{
+		IABindHandles.Add(UID, IC->BindAction(InteractInputAction, ETriggerEvent::Triggered, this, &ThisClass::OnInteractInput, LC, UID).GetHandle());
+		AbleInteractActors.Add(State);
+	}
+}
+
+void ANeonBoxContain::RemoveInteractAction(ALyraCharacter* LC)
+{
+	if (!IsValid(LC)) return;
+	ULyraInputComponent* IC = Cast<ULyraInputComponent>(LC->InputComponent);
+	if (!IsValid(IC))  return;
+	ALyraPlayerState* State = LC->GetLyraPlayerState();
+	if (!IsValid(State))  return;
+	int64 UID = State->GetPlayerUID();
+	if (IC && IABindHandles.Contains(UID))
+	{
+		IC->RemoveBindingByHandle(IABindHandles[UID]);
+		IABindHandles.Remove(UID);
+		AbleInteractActors.Remove(State);
+	}
+}
+
+void ANeonBoxContain::ShowItemVisibility(ALyraCharacter* LC)
+{
+	ALyraPlayerState* State = LC->GetLyraPlayerState();
+	if (!IsValid(State))  return;
+	AbleVisibleActors.Add(State);
+	ShowItemIcon();
+}
+
+void ANeonBoxContain::HideItemVisibility(ALyraCharacter* LC)
+{
+	ALyraPlayerState* State = LC->GetLyraPlayerState();
+	if (!IsValid(State))  return;
+	HideItemIcon();
+	AbleVisibleActors.Remove(State);
+	FreeIndicator();
+}
+
+void ANeonBoxContain::ShowItemInteract(ALyraCharacter* LC)
+{
+	ShowInteractUI();
+	BindInteractAction(LC);
+}
+
+void ANeonBoxContain::HideItemInteract(ALyraCharacter* LC)
+{
+	RemoveInteractAction(LC);
+	HideInteractUI();
+}
+
+void ANeonBoxContain::FreeIndicator()
+{	
+	//指标的控件放回对象池
+	if (!Indicator.IsValid())
+	{
+		return;
+	}
+	Indicator->UnregisterIndicator();
+	Indicator = nullptr;
+	IndicatorWidget = nullptr;
+}
+
+void ANeonBoxContain::CreateIndicatorWidget()
+{
+	if (IndicatorWidgetSoftClass.IsNull()) return;
+	APlayerController* PlayerController = UGameplayStatics::GetPlayerController(this, 0);
+	if (!IsValid(PlayerController)) return;
+	ULyraIndicatorManagerComponent* IndicatorManager = ULyraIndicatorManagerComponent::GetComponent(PlayerController);
+	if (!IsValid(IndicatorManager)) return;
+	if (nullptr == Indicator || Indicator.IsValid())
+	{
+		Indicator = NewObject<UIndicatorDescriptor>();
+	}
+	Indicator->SetIndicatorClass(IndicatorWidgetSoftClass);
+	Indicator->SetSceneComponent(RootComponent);
+	Indicator->SetProjectionMode(EActorCanvasProjectionMode::ComponentBoundingBox);
+	Indicator->SetBoundingBoxAnchor(FVector(1.f, 1.f, 1.f));
+	Indicator->SetDataObject(this);
+	Indicator->SetVAlign(EVerticalAlignment::VAlign_Bottom);
+	Indicator->SetAutoRemoveWhenIndicatorComponentIsNull(true);
+	Indicator->SetClampToScreen(false);
+	if (const FBoxContainData* BoxContainData = UNeonBlueprintFunctionLibrary::GetFBoxContainDataByID(GetID()))
+	{
+		Indicator->SetScreenSpaceOffset(BoxContainData->IndicatorScreenSpaceOffset);
+	}
+	IndicatorManager->AddIndicator(Indicator.Get());
+}
+
+void ANeonBoxContain::OnCreateIndicatorWidget(UUserWidget* Widget)
+{
+	IndicatorWidget = Widget;
+	ACharacter* ChooseCharacter = UGameplayStatics::GetPlayerCharacter(this, 0);
+	if (nullptr == ChooseCharacter)
+	{
+		return;
+	}
+	APlayerState* PS = ChooseCharacter->GetPlayerState();
+	if (nullptr == PS)
+	{
+		return;
+	}
+	if (AbleInteractActors.Contains(PS))
+	{
+		ShowInteractUI();
+		return;
+	}
+	if (AbleVisibleActors.Contains(PS))
+	{
+		ShowItemIcon();
+		return;
+	}
+}
+
+UIndicatorDescriptor* ANeonBoxContain::GetIndicator()
+{
+	if (Indicator.IsValid())
+	{
+		return Indicator.Get();
+	}
+	return nullptr;
+}
+
+UUserWidget* ANeonBoxContain::GetIndicatorWidget()
+{
+	if (IndicatorWidget.IsValid())
+	{
+		return IndicatorWidget.Get();
+	}
+	return nullptr;
+}
+
+bool ANeonBoxContain::CheckVisible(APawn* ReceivingPawn)
+{
+	return CheckVisibleAS(ReceivingPawn);
+}
+
+bool ANeonBoxContain::CheckVisibleAS_Implementation(APawn* ReceivingPawn)
+{
+	return true;
+}
+
+bool ANeonBoxContain::CheckInteract(APawn* ReceivingPawn)
+{
+	if (nullptr == InteractInputAction)
+	{
+		return false;
+	}
+	return CheckInteractAS(ReceivingPawn);
+}
+
+bool ANeonBoxContain::CheckInteractAS_Implementation(APawn* ReceivingPawn)
+{
+	return true;
+}
+
+bool ANeonBoxContain::ServerVerifyInteract(APawn* ReceivingPawn)
+{
+	float Dist = (ReceivingPawn->GetActorLocation() - GetActorLocation()).SizeSquared2D();
+
+	return Dist <= _InteractRadiusSquared;
+}
+
+void ANeonBoxContain::ApplyOpen(APawn* ReceivingPawn)
+{
+	if (!ServerVerifyInteract(ReceivingPawn))
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::ApplyOpen ServerVerify is not Allow ConfigID: %d"), GetID());
+		return;
+	}
+	
+	ALyraCharacter* LyraC = Cast<ALyraCharacter>(ReceivingPawn);
+	if (!CheckInteract(ReceivingPawn)) return;
+
+	if (OpenBox(ReceivingPawn))
+	{
+		OnOpenBox(ReceivingPawn);
+	}
+}
+
+bool ANeonBoxContain::OpenBox_Implementation(APawn* ReceivingPawn)
+{
+	ALyraCharacter* ReceCharacter = Cast<ALyraCharacter>(ReceivingPawn);
+	if (!IsValid(ReceCharacter)) return false;
+	return true;
+}
+
+void ANeonBoxContain::OnOpenBox(APawn* ReceivingPawn)
+{
+	ENetMode NetMode = GetNetMode();
+	if (NetMode == ENetMode::NM_DedicatedServer)
+	{
+		return;
+	}
+	const FBoxContainData* BoxContainData = UNeonBlueprintFunctionLibrary::GetFBoxContainDataByID(GetID());
+
+	if (nullptr == BoxContainData)
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::OnOpenBox Invalid ConfigID: %d"), ConfigID);
+		return;
+	}
+	if (!BoxContainData->OpenBoxSound.IsNull())
+	{
+		UAkGameplayStatics::PostEvent(BoxContainData->OpenBoxSound.LoadSynchronous(), nullptr, 0, FOnAkPostEventCallback());
+	}
+}
+
+void ANeonBoxContain::OnInteractAbilitySuccess(ALyraCharacter* Interacter, ULyraAbilitySystemComponent* LASC, const FGameplayAbilitySpecHandle& Handle)
+{
+	EndInteractActions(Interacter, GetInteractAction());
+	EndInteractActions(Interacter, GetDynamicInteractAction());
+	ENetRole AcLocalRole = GetLocalRole();
+	if (AcLocalRole == ROLE_Authority)
+	{
+		if (!ServerVerifyInteract(Interacter))
+		{
+			NEON_UE_LOG(this, LogNeonItem, Warning, TEXT("ANeonBoxContain::OnInteractAbilitySuccess ServerVerify is not Allow ConfigID: %d"), GetID());
+			return;
+		}
+		if (!CheckInteract(Interacter)) return;
+	}
+
+	if (OpenBox(Interacter))
+	{
+		OnOpenBox(Interacter);
+	}
+}
+
+void ANeonBoxContain::ApplyAddItem(ALyraCharacter* ReceivingPawn, int32 BoxIndex, int32 ItemID, int32 Amount, int32 PosIndex, EItemSourceType ItemSourceType)
+{
+	if (!IsValid(ReceivingPawn)) return;
+	UNeonBackpackComponent* BackpackC = ReceivingPawn->GetBackpackComponent();
+	if (!IsValid(BackpackC)) return;
+	BackpackC->ApplyAddItemToBackpac(ItemInstanceIndex, BoxIndex, ItemID, Amount, PosIndex, ItemSourceType);
+}
+
+void ANeonBoxContain::ResponseAddItem(ALyraCharacter* ReceivingPawn, int32 BoxIndex, int32 ItemID, int32 Amount, int32 PosIndex, EItemSourceType ItemSourceType)
+{
+	
+	if (!IsValid(ReceivingPawn)) return;
+	if (!ServerVerifyInteract(ReceivingPawn))
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::ResponseAddItem ServerVerify is not Allow ConfigID: %d"), GetID());
+		return;
+	}
+	UNeonBackpackComponent* BackpackC = ReceivingPawn->GetBackpackComponent();
+	if (!IsValid(BackpackC)) return;
+	ResponseAddItemAS(ReceivingPawn, BoxIndex, ItemID, Amount, PosIndex, ItemSourceType);
+	BackpackC->OnAddItemFromBoxContain(ItemInstanceIndex, BoxIndex, ItemID, Amount);
+
+}
+
+void ANeonBoxContain::ResponseAddItemAS_Implementation(ALyraCharacter* ReceivingPawn, int32 BoxIndex, int32 ItemID, int32 Amount, int32 PosIndex, EItemSourceType ItemSourceType)
+{
+	if (!IsValid(ReceivingPawn)) return;
+	UNeonBackpackComponent* BackpackC = ReceivingPawn->GetBackpackComponent();
+	if (!IsValid(BackpackC)) return;
+	if (PosIndex < 0)
+	{
+		BackpackC->AddItemEntryByID(ItemID, Amount, EInventoryChangeReason::PickUp);
+	}
+	else
+	{
+		BackpackC->AddItemToInventoryByID(ItemID, Amount, PosIndex, EInventoryChangeReason::PickUp, ItemSourceType);
+	}
+}
+
+void ANeonBoxContain::OnAddItem(ALyraCharacter* ReceCharacter, int32 BoxIndex, int32 AddItemID, int32 Amount)
+{
+	OnAddItemAS(ReceCharacter, BoxIndex, AddItemID, Amount);
+}
+
+void ANeonBoxContain::OnAddItemAS_Implementation(ALyraCharacter* ReceCharacter, int32 BoxIndex, int32 AddItemID, int32 Amount)
+{
+}
+
+float ANeonBoxContain::GetBorderSize()
+{
+	return 100.f;
+}
+
+UInteractActions* ANeonBoxContain::GetInteractAction()
+{
+	if (InteractActionsWeakPtr.IsValid())
+	{
+		return InteractActionsWeakPtr.Get();
+	}
+	int32 CurInteractActionConfigID = GetInteractActionConfigID();
+	UInteractActions* Actions = UNeonBlueprintFunctionLibrary::GetInteractActions(this, CurInteractActionConfigID);
+	if (nullptr == Actions)
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::GetInteractAction InteractActions Is Null!!!! ActionID :: %d"), CurInteractActionConfigID);
+		return nullptr;
+	}
+	InteractActionsWeakPtr = MakeWeakObjectPtr(Actions);
+	return Actions;
+}
+
+UInteractActions* ANeonBoxContain::GetDynamicInteractAction()
+{
+	if (DynamicInteractActionID < 0)
+	{
+		return nullptr;
+	}
+
+	if (DynamicInteractActionsWeakPtr.IsValid())
+	{
+		return DynamicInteractActionsWeakPtr.Get();
+	}
+
+	UInteractActions* Actions = UNeonBlueprintFunctionLibrary::GetInteractActions(this, DynamicInteractActionID);
+	if (nullptr == Actions)
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::GetDynamicInteractAction InteractActions Is Null!!!! ActionID :: %d"), DynamicInteractActionID);
+		return nullptr;
+	}
+	InteractActionsWeakPtr = MakeWeakObjectPtr(Actions);
+	return Actions;
+}
+
+int32 ANeonBoxContain::GetCacheBoxContainTypeID()
+{
+	if (CacheBoxContainTypeID > 0)
+	{
+		return CacheBoxContainTypeID;
+	}
+	if (GetID() <= 0)
+	{
+		return -1;
+	}
+	const FBoxContainData* BoxContainData = UNeonBlueprintFunctionLibrary::GetFBoxContainDataByID(GetID());
+	if(nullptr == BoxContainData) return -1;
+	CacheBoxContainTypeID = BoxContainData->BoxContainTypeID;
+	return CacheBoxContainTypeID;
+}
+
+void ANeonBoxContain::UpdateBoxContainTypeIDData()
+{
+	if (GetID() <= 0)
+	{
+		return;
+	}
+	int32 BoxContainTypeID = GetCacheBoxContainTypeID();
+
+	if (BoxContainTypeID < 0)
+	{
+		return;
+	}
+	UDTAccessSystem* DTAccessSystem = UDTAccessSystem::Get();
+	if (nullptr == DTAccessSystem) return;
+	const FBoxContainTypeIDConfig* BoxContainTypeIDData = DTAccessSystem->FindRow<FBoxContainTypeIDConfig>(
+		TEXT("BoxContainTypeIDConfig"), FName(FString::FromInt(BoxContainTypeID)));
+	if (nullptr == BoxContainTypeIDData)
+	{
+		NEON_UE_LOG(this, LogNeonItem, Log, TEXT("ANeonBoxContain::UpdateBoxContainTypeIDData not has FBoxContainTypeIDConfig BoxContainTypeID: %d"), GetID());
+		return;
+	}
+	CacheFirstInteractAbilityID = BoxContainTypeIDData->FirstInteractAbilityID;
+	CacheInteractAbilityID = BoxContainTypeIDData->InteractAbilityID;
+	CacheInteractingAbilityID = BoxContainTypeIDData->InteractingAbilityID;
+	CacheInteractActionConfigID = BoxContainTypeIDData->InteractActionConfigID;
+}
+
+int32 ANeonBoxContain::GetFirstInteractAbilityID()
+{
+	if (CacheFirstInteractAbilityID > 0)
+	{
+		return CacheFirstInteractAbilityID;
+	}
+	UpdateBoxContainTypeIDData();
+	return CacheFirstInteractAbilityID;
+}
+
+int32 ANeonBoxContain::GetInteractAbilityID()
+{
+	if (CacheInteractAbilityID > 0)
+	{
+		return CacheInteractAbilityID;
+	}
+	UpdateBoxContainTypeIDData();
+	return CacheInteractAbilityID;
+}
+
+int32 ANeonBoxContain::GetInteractingAbilityID()
+{
+	if (CacheInteractingAbilityID > 0)
+	{
+		return CacheInteractingAbilityID;
+	}
+	UpdateBoxContainTypeIDData();
+	return CacheInteractingAbilityID;
+}
+
+int32 ANeonBoxContain::GetInteractActionConfigID()
+{
+	if (CacheInteractActionConfigID > 0)
+	{
+		return CacheInteractActionConfigID;
+	}
+	UpdateBoxContainTypeIDData();
+	return CacheInteractActionConfigID;
+}
+
+TArray<FBoxSpawnItemData> ANeonBoxContain::GetSpawnItemIDList_Implementation(ALyraCharacter* ReceivingPawn)
+{
+	return TArray<FBoxSpawnItemData>();
+}
+
+void ANeonBoxContain::StartInteractTick(const FName& ClassName)
+{
+	if (!HasTickClass.Contains(ClassName))
+	{
+		this->SetActorTickEnabled(true);
+		HasTickClass.Add(ClassName);
+	}
+}
+
+void ANeonBoxContain::EndInteractTick(const FName& ClassName)
+{
+	HasTickClass.Remove(ClassName);
+	if (HasTickClass.Num() == 0)
+	{
+		this->SetActorTickEnabled(false);
+	}
+}
+
+bool ANeonBoxContain::IsThisClassTick(const FName& ClassName)
+{
+	return HasTickClass.Contains(ClassName);
+}
+
+bool ANeonBoxContain::IsThisCanEndTick()
+{
+
+	if (FallTime > 0.f)
+	{
+		return false;
+	}
+	return true;
+}
+
+void ANeonBoxContain::SetEndTickData()
+{
+	FallTime = -1.f;
+}
+
+int32 ANeonBoxContain::GetID()
+{	
+	if (ConfigID < 0)
+	{
+		return  CustomID;
+	}
+	return ConfigID;
+}
+
+void ANeonBoxContain::SetCustomID(int32 value)
+{
+	if (CustomID == value)
+	{
+		return;
+	}
+	
+	if (ConfigID > 0 || CustomID > 0)
+	{
+		DoClearActions(GetInteractAction());
+	}
+
+	CustomID = value;
+	LoadCustomResources();
+	InitActions(GetInteractAction());
+}
+
+void ANeonBoxContain::DestroyBoxContain()
+{
+	DestroyInteractItem();
+}
+
+void ANeonBoxContain::FreeFall(float GravityScaleValue)
+{
+	SetFallTarget(GravityScaleValue);
+}
+
+void ANeonBoxContain::ProjectileToPos(const FVector& Pos, const FRotator& Dir, float GravityScaleValue, float InitVelocityZ)
+{
+	if (IsFalling) return;
+	StartFallPosition = GetActorLocation();
+	StartFallDir = GetActorRotation();
+	CalculateProjectilePosAndRotation(Pos, StartFallDir);
+	ProjectileToPosData.InitVelocityZ = InitVelocityZ;
+	ProjectileToPosData.GravityScale = GravityScaleValue;
+	FallTime = CalculateFallTime(StartFallPosition, Pos, GravityScaleValue, InitVelocityZ);
+	if (FallTime <= 0.f) return;
+	SetReplicateMovement(false);
+	SetCanFallData();
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ProjectileToPosData, this);
+}
+
+void ANeonBoxContain::InitProjectileToPosData()
+{
+	if (IsFalling) return;
+	StartFallPosition = GetActorLocation();
+	StartFallDir = GetActorRotation();
+	FallTime = CalculateFallTime(StartFallPosition, ProjectileToPosData.FallPosition, ProjectileToPosData.GravityScale, ProjectileToPosData.InitVelocityZ);
+	if (FallTime <= 0.f) return;
+	SetCanFallData();
+}
+
+void ANeonBoxContain::SetFallTarget(float GravityScaleValue)
+{
+	StartFallPosition = GetActorLocation();
+	StartFallDir = GetActorRotation();
+	CalculateProjectilePosAndRotation(StartFallPosition, StartFallDir);
+	ProjectileToPosData.GravityScale = GravityScaleValue;
+	FallTime = CalculateFallTime(StartFallPosition, ProjectileToPosData.FallPosition, GravityScaleValue, 0.f);
+	if (FallTime <= 0.f) return;
+	SetReplicateMovement(false);
+	SetCanFallData();
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ProjectileToPosData, this);
+}
+
+void ANeonBoxContain::SetCanFallData()
+{
+	IsFalling = true;
+	StartInteractTick(StaticClass()->GetFName());
+	ENetMode TNetMode = GetNetMode();
+	if (TNetMode == ENetMode::NM_DedicatedServer) return;
+	FallHVelocity = (ProjectileToPosData.FallPosition - StartFallPosition) / FallTime;
+	FallHVelocity.Z = 0;
+	StartSimulationFall();
+}
+
+void ANeonBoxContain::CalculateProjectilePosAndRotation(const FVector& ReferencePos, const FRotator& ReferenceDir)
+{
+	UWorld* World = GetWorld();
+	if (World == nullptr) return;
+	const UNeonItemGlobalGameSetting* ItemGlobalGameSetting = GetDefault<UNeonItemGlobalGameSetting>();
+	if (!IsValid(ItemGlobalGameSetting)) return;
+	FHitResult HitResult;
+	FCollisionObjectQueryParams ObjectTypes(ItemGlobalGameSetting->ItemGround0bjectTypeQueries);
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+	World->LineTraceSingleByObjectType(HitResult, ReferencePos + FVector(0.f, 0.f, StartFallPosition.Z + 100.f), ReferencePos - FVector(0.f, 0.f, ItemGlobalGameSetting->ItemDropLineTraceDist), ObjectTypes, QueryParams);
+	if (!HitResult.bBlockingHit) return;
+	//DrawDebugLine(GetWorld(), ReferencePos, ReferencePos - FVector(0.f, 0.f, 10000.f), FColor::Green, false, 20.f);
+	//DrawDebugSphere(GetWorld(), HitResult.ImpactPoint, 10.f, 12, FColor::Red, false, 20.f, 1, 2.f);
+	ProjectileToPosData.FallPosition = HitResult.ImpactPoint;
+	FVector RAxis = ReferenceDir.RotateVector(FVector(0, 1, 0));
+	FQuat RotationQuat = FQuat(RAxis, UE_PI / 2);
+	FVector Axis = RotationQuat * HitResult.Normal;
+	ProjectileToPosData.FallDir = FRotationMatrix::MakeFromX(Axis).Rotator();
+}
+
+float ANeonBoxContain::CalculateFallTime(const FVector& StartPoint, const FVector& EndPoint, float GravityScaleValue,  float InitVelocityZ)
+{
+	float a{ 980.f };
+	a *= GravityScaleValue;
+	float h = EndPoint.Z - StartPoint.Z;
+	float Detal = InitVelocityZ * InitVelocityZ - 2 * a * h;
+	if (Detal <= 0.f)
+	{
+		return -1.f;
+	}
+	float SqrtDetal = FMath::Sqrt(Detal);
+
+	float t1 = (InitVelocityZ + SqrtDetal) / a;
+	float t2 = (InitVelocityZ - SqrtDetal) / a;
+	if (t1 > 0.f)
+	{
+		return t1;
+	}
+	else if (t2 > 0.f)
+	{
+		return t2;
+	}
+	return -1.f;
+}
+
+inline void ANeonBoxContain::TickFallTime(float DeltaTime)
+{
+	if (FallTime < 0.f) return;
+	ENetMode TNetMode = GetNetMode();
+	CumeFallTime += DeltaTime;
+	if (TNetMode != ENetMode::NM_DedicatedServer)
+	{
+		TickSimulationFall(DeltaTime);
+	}
+	if (CumeFallTime >= FallTime)
+	{
+		this->CompletFall();
+	}
+}
+
+inline void ANeonBoxContain::TickSimulationFall(float DetalTime)
+{
+	float CurGravity = ProjectileToPosData.GravityScale * -980.f;
+	FVector FallingPos = FVector(
+		StartFallPosition.X + FallHVelocity.X * CumeFallTime, 
+		StartFallPosition.Y + FallHVelocity.Y * CumeFallTime, 
+		StartFallPosition.Z + ProjectileToPosData.InitVelocityZ * CumeFallTime + 0.5 * CurGravity * CumeFallTime * CumeFallTime);
+	FRotator FallingDir = FMath::Lerp(StartFallDir, ProjectileToPosData.FallDir, CumeFallTime / FallTime);
+	SetActorLocationAndRotation(FallingPos, FallingDir);
+}
+
+void ANeonBoxContain::CompletFall()
+{
+	if (GetNetMode() == ENetMode::NM_DedicatedServer)
+	{
+		SetReplicateMovement(true);
+	}
+	else
+	{
+		EndSimulationFall();
+	}
+	SetActorLocationAndRotation(ProjectileToPosData.FallPosition, ProjectileToPosData.FallDir);
+	ProjectileToPosData.FallPosition = FVector::ZeroVector;
+	ProjectileToPosData.FallDir = FRotator::ZeroRotator;
+	ProjectileToPosData.GravityScale = 0.f;
+	StartFallPosition = FVector::ZeroVector;
+	StartFallDir = FRotator::ZeroRotator;
+	FallHVelocity = FVector::ZeroVector;
+	CumeFallTime = 0.f;
+	FallTime = -1;
+	EndInteractTick(StaticClass()->GetFName());
+	IsFalling = false;
+	UItemManagerSubsystem* ItemManagerSubsystem = UItemManagerSubsystem::Get(this);
+	if (nullptr != ItemManagerSubsystem)
+	{
+		ItemManagerSubsystem->UpdateItemInstsGrid(ItemInstanceIndex, this, StartFallPosition);
+	}
+}
+
+bool ANeonBoxContain::CheckReadyBeInteract()
+{
+	if (!IsReadyBeInteract)
+	{
+		return false;
+	}
+
+	if (IsFalling)
+	{
+		return false;
+	}
+	return true;
+}
+
+void ANeonBoxContain::DestroyInteractItem()
+{
+	if (IsValid(ShowActor))
+	{
+		ShowActor->Destroy();
+	}
+	
+	this->Destroy();
+}
+
+void ANeonBoxContain::OnRep_ShowActor()
+{
+	OnConstructionCustomComp();
+}
+
+void ANeonBoxContain::ConstructionCustomComponents()
+{	
+	int32 CurID = GetID();
+	if (CurID < 0) return;
+	if(OldConfigID == CurID) return;
+
+	OldConfigID = CurID;
+
+	TWeakObjectPtr<ANeonBoxContain> WeakThis = MakeWeakObjectPtr(this);
+	FDataRegistryId ItemRegistryId(FName("BoxContainConfig"), FName(*FString::FromInt(CurID)));
+	UDataRegistrySubsystem::Get()->AcquireItem(ItemRegistryId, FDataRegistryItemAcquiredCallback::CreateLambda([WeakThis, this](const FDataRegistryAcquireResult& ItemHandle) {
+		if (!WeakThis.IsValid()) return;
+		auto prt = WeakThis.Get();
+		if (const FBoxContainData* BoxContainData = ItemHandle.GetItem<FBoxContainData>())
+		{
+			if (IsValid(prt->ShowActor))
+			{
+				return;
+			}
+			prt->ShowActor = prt->GetWorld()->SpawnActor<ANeonBoxShowActor>(BoxContainData->MeshBlueprint, prt->GetActorTransform());
+			prt->ShowActor->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+			prt->ShowActor->SetActorRotation(FRotator(0));
+			prt->ShowActor->AttachToParent(prt->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+			prt->ShowActor->SetActorRelativeLocation(BoxContainData->MeshOffset);
+			prt->ShowActor->SetActorRelativeScale3D(BoxContainData->MeshScale);
+			prt->ShowActor->SetActorEnableCollision(true);
+			prt->OnConstructionCustomComp();
+		}
+	}));
+}
+
+void ANeonBoxContain::InitActions(UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->Init(this);
+}
+
+void ANeonBoxContain::StartVisibleActions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->StartVisibleAction(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::EndVisibleActions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->EndVisibleAction(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::StartInteractableActions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->StartInteractableAction(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::EndInteractableActions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->EndInteractableAction(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::CollectConditionsData(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->CollectData(this, ReceivingCharacter);
+}
+
+bool ANeonBoxContain::CheckByInteractConditions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return true;
+	}
+	return InteractActions->VerifyCondition(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::StartInteractActions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->StartInteractAction(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::EndInteractActions(ALyraCharacter* ReceivingCharacter, UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->EndInteractAction(this, ReceivingCharacter);
+}
+
+void ANeonBoxContain::DoEndActions(UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->DoEnd(this);
+}
+
+void ANeonBoxContain::DoClearActions(UInteractActions* InteractActions)
+{
+	if (nullptr == InteractActions)
+	{
+		return;
+	}
+	InteractActions->DoClear(this);
+}
+
+int32 ANeonBoxContain::GetActorLocationId() const
+{
+	return GetActorLocationIdAs();
+}
+
+void ANeonBoxContain::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ThisClass, CustomID);
+	DOREPLIFETIME(ThisClass, ShowActor);
+	DOREPLIFETIME(ThisClass, DynamicInteractActionID);
+
+	FDoRepLifetimeParams SharedParams;
+	SharedParams.bIsPushBased = true;
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ProjectileToPosData, SharedParams);
+}
+
+void ANeonBoxContain::OnRep_CustomID(const int32& OldValue)
+{
+	//ConstructionCustomComponents();
+	if (ConfigID > 0)
+	{
+		DoClearActions(GetInteractAction());
+	}
+	LoadCustomResources();
+	InitActions(GetInteractAction());
+}
+
+void ANeonBoxContain::SetDynamicInteractActionID(const int32& Value)
+{
+	if (DynamicInteractActionID == Value)
+	{
+		return;
+	}
+	if (DynamicInteractActionID > 0)
+	{
+		DoClearActions(GetDynamicInteractAction());
+	}
+	DynamicInteractActionsWeakPtr.Reset();
+	DynamicInteractActionID = Value;
+	InitActions(GetDynamicInteractAction());
+}
+
+void ANeonBoxContain::OnRep_DynamicInteractActionID(const int32& OldValue)
+{
+	if (DynamicInteractActionID > 0)
+	{
+		DoClearActions(DynamicInteractActionsWeakPtr.Get());
+	}
+	DynamicInteractActionsWeakPtr.Reset();
+	InitActions(GetDynamicInteractAction());
+}
+
+void ANeonBoxContain::OnRep_ProjectileToPosData(const FProjectileToPosData& OldValue)
+{
+	if (OldValue.GravityScale < 0.f && ProjectileToPosData.GravityScale > 0.f)
+	{
+		InitProjectileToPosData();
+	}
+}

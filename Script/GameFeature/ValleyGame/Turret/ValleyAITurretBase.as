@@ -1,0 +1,4 @@
+class AValleyAITurretBase : ANeonAITurretBase
+{
+    
+}

@@ -1,0 +1,121 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+
+package PBMsg;
+
+//请求搜索玩家
+//tool:MSG_ID_CSRoleSearchReq
+message CSRoleSearchReq
+{
+	string PlayerName = 1;	//对方玩家名字
+}
+
+//请求搜索玩家返回
+//tool:MSG_ID_CSRoleSearchRsp
+message CSRoleSearchRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+	AccountRoleInfo RoleInfo = 2;	//通用玩家信息
+	int32 SearchResult 	= 3;		//0:没搜到；1：搜到了
+}
+
+//请求设置玩家新手完成标记
+//tool:MSG_ID_CSRoleSetNewbieMarkReq
+message CSRoleSetNewbieMarkReq
+{
+	int32 NewbieMark = 1;		  // 新手完成标记,0-未完成，1-完成 
+}
+
+//请求设置玩家新手完成标记 返回
+//tool:MSG_ID_CSRoleSetNewbieMarkRsp
+message CSRoleSetNewbieMarkRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+}
+
+
+//请求已解锁的角色列表
+//tool:MSG_ID_CSQueryCharacterListReq
+message CSQueryCharacterListReq
+{
+}
+
+//请求已解锁的角色列表,返回
+//tool:MSG_ID_CSQueryCharacterListRsp
+message CSQueryCharacterListRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+	repeated CharacterInfo CharacterInfoList = 2;	//已解锁的角色列表
+}
+
+//请求装备角色技能
+//tool:MSG_ID_CSEquipCharacterSkillReq
+message CSEquipCharacterSkillReq
+{
+	int32 CharacterId = 1;	//角色ID
+	int32 SkillId = 2;	//技能ID
+}
+
+//请求装备角色技能,返回
+//tool:MSG_ID_CSEquipCharacterSkillRsp
+message CSEquipCharacterSkillRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+	int32 CharacterId = 2;	//角色ID
+	int32 SkillId = 3;	//技能ID
+}
+
+
+//请求玩家个人战绩
+//tool:MSG_ID_CSRoleBattleRecordListReq
+message CSRoleBattleRecordListReq
+{
+}
+
+//请求玩家个人战绩 返回
+//tool:MSG_ID_CSRoleBattleRecordListRsp
+message CSRoleBattleRecordListRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+	repeated BattleRecordInfo RecordList = 2;   
+}
+
+// 服务器推送新的个人战绩
+//tool:MSG_ID_CSRoleBattleRecordNtf
+message CSRoleBattleRecordNtf
+{
+    BattleRecordInfo Record = 1;   
+
+}
+
+
+//请求已解锁的天赋列表
+//tool:MSG_ID_CSQueryTalentListReq
+message CSQueryTalentListReq
+{
+}
+
+//请求已激活的天赋列表,返回
+//tool:MSG_ID_CSQueryTalentListRsp
+message CSQueryTalentListRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+	repeated TalentInfo TalentInfoList = 2;	//已激活的天赋列表
+}
+
+//请求升级(激活)天赋
+//tool:MSG_ID_CSUpgradeTalentReq
+message CSUpgradeTalentReq
+{
+	int32 TalentId = 1;	//天赋ID
+}
+
+//请求升级(激活)天赋,返回
+//tool:MSG_ID_CSUpgradeTalentRsp
+message CSUpgradeTalentRsp
+{
+	ErrorCode ErrorCode = 1;		//0 代表成功
+	repeated TalentInfo TalentInfoList = 2;		//升级后的天赋信息
+}
+

@@ -1,0 +1,170 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+import "define.proto";
+
+package PBMsg;
+
+// 请求背包数据
+//tool:MSG_ID_C2SInventoryItemListReadMsg
+message C2SInventoryItemListReadMsg
+{
+  InventoryType Type = 1;  // 背包类型
+}
+
+//tool:MSG_ID_S2CInventoryItemListReadMsg
+message S2CInventoryItemListReadMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  repeated InventoryItemInfo InventoryItemList = 2;  // 背包物品列表
+  InventoryType Type = 3;  // 背包类型
+}
+
+// 背包物品更新
+//tool:MSG_ID_S2CInventoryItemListNotify
+message S2CInventoryItemListNotify
+{
+  InventoryType Type = 1;  // 背包类型
+  repeated InventoryItemInfo InventoryItemList = 2;  // 背包物品变更列表
+}
+
+// 移动背包物品到另一个背包
+//tool:MSG_ID_C2SInventoryItemMoveMsg
+message C2SInventoryItemMoveMsg
+{
+  InventoryType Type = 1;  // 待移动物品来源背包
+  repeated InventoryItemInfo ExchangeItemList = 2; // 待移动物品列表
+  InventoryType TargetType = 3; // 目标背包
+}
+
+// 移动背包物品到另一个背包
+//tool:MSG_ID_S2CInventoryItemMoveMsg
+message S2CInventoryItemMoveMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+}
+
+// 背包物品排序
+//tool:MSG_ID_C2SInventorySortMsg
+message C2SInventorySortMsg
+{
+  InventoryType Type = 1;  // 背包类型
+}
+
+//tool:MSG_ID_S2CInventorySortMsg
+message S2CInventorySortMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  repeated InventoryItemInfo InventoryItemList = 2;  // 背包物品列表
+  InventoryType Type = 3;  // 背包类型
+}
+
+// 出售仓库中的物品
+//tool:MSG_ID_C2SSellItemFromDepotByPosMsg
+message C2SSellItemFromDepotByPosMsg
+{
+  int32 GridPos = 1;  // 物品在仓库中的位置
+  int32 Count = 2;  // 出售数量，注：如果出售数量大于格子中物品的数量，出售行为将会全部失败。
+}
+
+//tool:MSG_ID_S2CSellItemFromDepotByPosMsg
+message S2CSellItemFromDepotByPosMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  int32 ItemCfgID = 2; // 出售成功时，用于通知客户端卖了啥
+  int32 SellCount = 3; // 卖了多少个。
+}
+
+// 仓库物品批量出售物品
+//tool:MSG_ID_C2SInventoryBatchSellItemMsg
+message C2SInventoryBatchSellItemMsg
+{
+  repeated int32 GridPos = 1;  // 格子0基索引
+}
+
+// 仓库物品批量出售物品回包
+//tool:MSG_ID_S2CInventoryBatchSellItemMsg
+message S2CInventoryBatchSellItemMsg
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  InventoryItemInfo Item = 2;  // 获得物品
+}
+
+// 生产系统相关 start  ---------------------------------------------
+// 请求已解锁生产功能的物品配置ID列表
+//tool:MSG_ID_CSCraftItemListReq
+message CSCraftItemListReq
+{
+}
+
+// 请求已解锁生产功能的物品配置ID列表 回包
+//tool:MSG_ID_CSCraftItemListRsp
+message CSCraftItemListRsp
+{
+  ErrorCode ErrorCode = 1;           // 错误码
+  repeated int32 ItemCfgIDList = 2;  // 已经解锁生产功能的物品配置ID列表
+}
+
+
+// 解锁生产物品功能
+//tool:MSG_ID_CSCraftUnlockReq
+message CSCraftUnlockReq
+{
+  int32 ItemCfgID = 1; // 解锁的物品配置ID
+}
+
+// 解锁生产物品功能 回包
+//tool:MSG_ID_CSCraftUnlockRsp
+message CSCraftUnlockRsp
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  int32 ItemCfgID = 2; // 解锁的物品配置ID
+}
+
+// 生产物品
+//tool:MSG_ID_CSCraftItemReq
+message CSCraftItemReq
+{
+  int32 ItemCfgID = 1; // 生产的物品配置ID
+  int32 ItemNum = 2;   // 生产数量
+}
+
+// 生产物品 回包
+//tool:MSG_ID_CSCraftItemRsp
+message CSCraftItemRsp
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  repeated InventoryItemInfo ItemList = 2;  // 生产后获得物品列表
+}
+
+
+// 回收物品
+//tool:MSG_ID_CSRecycleItemReq
+message CSRecycleItemReq
+{
+  repeated InventoryItemInfo ItemList = 2;  // 需要回收的物品列表，只发ItemCfgID和ItemNum
+}
+
+// 回收物品 回包
+//tool:MSG_ID_CSRecycleItemRsp
+message CSRecycleItemRsp
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+  repeated InventoryItemInfo ItemList = 2;  // 回收后获得物品列表
+}
+
+// 生产系统相关 end  ---------------------------------------------
+
+// 修复耐久度
+//tool:MSG_ID_CSRepairItemReq
+message CSRepairItemReq
+{
+  repeated int32 GridPos = 1;     // 格子0基索引
+}
+
+// 修复耐久度 回包
+//tool:MSG_ID_CSRepairItemRsp
+message CSRepairItemRsp
+{
+  ErrorCode ErrorCode = 1;  // 错误码
+}

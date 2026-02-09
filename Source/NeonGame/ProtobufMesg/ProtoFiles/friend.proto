@@ -1,0 +1,188 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+
+package PBMsg;
+
+//拉取好友数据
+//tool:MSG_ID_CSFriendQueryDataReq
+message CSFriendQueryDataReq
+{
+}
+
+//拉取好友数据 返回
+//tool:MSG_ID_CSFriendQueryDataRsp
+message CSFriendQueryDataRsp
+{
+	ErrorCode 	ErrorCode = 1;				//0 代表成功
+	repeated FriendInfo FriendInfoList = 2;	//好友数据列表
+}
+
+//拉取申请加我好友的数据
+//tool:MSG_ID_CSFriendQueryApplyInfoReq
+message CSFriendQueryApplyInfoReq
+{
+}
+
+//拉取申请加我好友的数据 返回
+//tool:MSG_ID_CSFriendQueryApplyInfoRsp
+message CSFriendQueryApplyInfoRsp
+{
+	ErrorCode 	ErrorCode = 1;					//0 代表成功
+	repeated FriendApplyInfo ApplyInfoList = 2;	//申请添加我为好友的数据
+}
+
+//请求添加对方为好友
+//tool:MSG_ID_CSFriendApplyAddReq
+message CSFriendApplyAddReq
+{
+	int64 PlayerUUID = 1;	//对方玩家ID
+	string PlayerName = 2;	//对方玩家名字
+}
+
+//请求添加对方为好友 返回
+//tool:MSG_ID_CSFriendApplyAddRsp
+message CSFriendApplyAddRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 PlayerUUID = 2;	//对方玩家ID
+	string PlayerName = 3;	//对方玩家名字
+}
+
+//收到请求添加好友的通知
+//tool:MSG_ID_CSFriendApplyAddNtf
+message CSFriendApplyAddNtf
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	FriendApplyInfo ApplyInfo = 2;	//申请加我好友的数据
+}
+
+//请求删除好友
+//tool:MSG_ID_CSFriendRemoveReq
+message CSFriendRemoveReq
+{
+	int64 PlayerUUID = 1;	//对方玩家ID
+}
+
+//请求删除好友 返回
+//tool:MSG_ID_CSFriendRemoveRsp
+message CSFriendRemoveRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 PlayerUUID = 2;	//对方玩家ID
+}
+
+//处理加好友的请求
+//tool:MSG_ID_CSFriendReplyReq
+message CSFriendReplyReq
+{
+	int64 PlayerUUID = 1;	//对方玩家ID
+	int32  ReplyResult = 2;	//回复结果，1：接受; 2：拒绝
+}
+
+//处理加好友的请求 返回
+//tool:MSG_ID_CSFriendReplyRsp
+message CSFriendReplyRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 PlayerUUID = 2;	//对方玩家ID
+	int32  ReplyResult = 3;	//回复结果
+}
+
+//好友变化通知，增加或删除
+//tool:MSG_ID_CSFriendChangeNtf
+message CSFriendChangeNtf
+{
+	int32 ChangeType = 1;	//变化类型，1：增加；2：删除
+	FriendInfo ChangeFriendInfo = 2;	//发生变化的好友信息
+}
+
+//邀请好友加入房间
+//tool:MSG_ID_CSFriendInviteRoomReq
+message CSFriendInviteRoomReq
+{
+	int64 PlayerUUID = 1;	//对方玩家ID
+	string  DSVersionFlag = 2;	//DS版本标识，一般为4位数字
+	string  BuildType = 3;	//构建类型，Shipping,Development
+	string  ClientLogFullPath = 4;	//客户端日志文件的完整路径(格式是ip:具体路径； 例如：10.70.174.231-E:\\Run\\NeonGame-Shipping-55-254653-2511061758-CE\\Windows\\Neon\\Saved\\Logs\\NeonClient_20251111115837.log)
+	string  Branch = 5;	//分支名字，比如：trunk,CE
+}
+
+//邀请好友加入房间返回
+//tool:MSG_ID_CSFriendInviteRoomRsp
+message CSFriendInviteRoomRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 PlayerUUID = 2;	//对方玩家ID
+}
+
+//被好友邀请加入房间的通知 
+//tool:MSG_ID_CSFriendInviteRoomNtf
+message CSFriendInviteRoomNtf
+{
+	AccountRoleInfo InviterInfo = 1;	//邀请者的角色信息
+	RoomInfo RoomInfo = 2;	//邀请进入的房间信息
+	string  DSVersionFlag = 3;	//DS版本标识，一般为4位数字
+	string  BuildType = 4;	//构建类型，Shipping,Development
+	string  Branch = 5;	//分支名字，比如：trunk,CE
+}
+
+//答复好友加入房间
+//tool:MSG_ID_CSFriendReplyRoomReq
+message CSFriendReplyRoomReq
+{
+	int64 PlayerUUID = 1;	//对方玩家ID
+	string PlayerName = 2;	//对方玩家名字
+	
+	int64 RoomId = 3;		//房间号
+	int32 ReplyResult = 4;	//回复结果，1：接受; 2：拒绝
+	
+	string  DSVersionFlag = 5;	//DS版本标识，一般为4位数字
+	string  BuildType = 6;	//构建类型，Shipping,Development
+	string  ClientLogFullPath = 7;	//客户端日志文件的完整路径(格式是ip:具体路径； 例如：10.70.174.231-E:\\Run\\NeonGame-Shipping-55-254653-2511061758-CE\\Windows\\Neon\\Saved\\Logs\\NeonClient_20251111115837.log)
+	string  Branch = 8;	//分支名字，比如：trunk,CE
+}
+
+//答复好友加入房间返回
+//tool:MSG_ID_CSFriendReplyRoomRsp
+message CSFriendReplyRoomRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 PlayerUUID = 2;	//对方玩家ID
+	RoomInfo RoomInfo = 3;	//邀请进入的房间信息
+	int32 ReplyResult = 4;	//回复结果，1：接受; 2：拒绝
+}
+  
+//好友答复是否接受邀请的通知 
+//tool:MSG_ID_CSFriendReplyRoomNtf
+message CSFriendReplyRoomNtf
+{
+	AccountRoleInfo ReplierInfo = 1;	//答复者的角色信息
+	int32  ReplyResult = 2;	//回复结果，1：接受; 2：拒绝
+	RoomInfo RoomInfo = 3;	//邀请进入的房间信息
+}
+  
+
+//请求好友的房间信息
+//tool:MSG_ID_CSFriendQueryFriendRoomReq
+message CSFriendQueryFriendRoomReq
+{
+	int64 PlayerUUID = 1;	//好友ID
+}
+
+//请求好友的房间信息 返回
+//tool:MSG_ID_CSFriendQueryFriendRoomRsp
+message CSFriendQueryFriendRoomRsp
+{
+	ErrorCode ErrorCode = 1;	//0 代表成功
+	int64 PlayerUUID = 2;	//好友ID
+	RoomInfo RoomInfo = 3;	//好友的房间信息
+}
+
+
+//好友状态发生变化的通知
+//tool:MSG_ID_CSFriendStatusNtf
+message CSFriendStatusNtf
+{
+	FriendInfo FriendInfo = 1;	//好友最新信息
+}

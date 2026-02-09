@@ -1,0 +1,18 @@
+// 本文件由脚本自动生成
+// 仅生成一次，如需重新生成请删除
+// 源文件: task.proto
+
+class US2CTaskListReadMsgAngelScriptHandler : UNeonBasePacketHandler
+{
+    UFUNCTION(BlueprintOverride)
+    void OnASHandle(UBaseProtobufMsgObject message)
+    {
+        auto packet = GetPacket(message);
+        UTaskMgr::Get().BackTaskListReadMsg(packet);
+    }
+
+    US2CTaskListReadMsgObject GetPacket(UBaseProtobufMsgObject message)
+    {
+        return Cast<US2CTaskListReadMsgObject>(message);
+    }
+}

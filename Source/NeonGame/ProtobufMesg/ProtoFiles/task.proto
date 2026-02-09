@@ -1,0 +1,149 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+import "define.proto";
+
+package PBMsg;
+
+// 请求任务进度信息
+//tool:MSG_ID_C2STaskListReadMsg
+message C2STaskListReadMsg
+{
+
+}
+
+//tool:MSG_ID_S2CTaskListReadMsg
+message S2CTaskListReadMsg
+{
+  ErrorCode ErrorCode = 1;      // 错误码
+  repeated TaskInfo TaskInfoList = 2;    // 全量任务状态列表
+}
+
+
+// 完成任务 从DS发起
+//tool:MSG_ID_C2STaskFinishMsg
+message C2STaskFinishMsg
+{
+  int32 CfgID = 1;      // 任务配置ID
+  int64 PlayerID = 2;   // 玩家ID
+  int32 DSID = 3;       // DSID
+}
+
+//tool:MSG_ID_S2CTaskFinishMsg
+message S2CTaskFinishMsg
+{
+  ErrorCode ErrorCode = 1;    // 错误码
+  TaskInfo Task = 2;          // 任务信息
+  int64 PlayerID = 3;         // 玩家ID
+}
+
+
+// 任务领奖
+//tool:MSG_ID_C2STaskRewardMsg
+message C2STaskRewardMsg
+{
+  int32 CfgID = 1;    // 任务配置ID
+}
+
+//tool:MSG_ID_S2CTaskRewardMsg
+message S2CTaskRewardMsg
+{
+  ErrorCode ErrorCode = 1;    // 错误码
+  TaskInfo Task = 2;          // 任务信息
+  repeated RewardItemInfo RewardItemList = 3;  // 奖励物品列表
+}
+
+
+// 激活新任务通知(已经领取)
+//tool:MSG_ID_S2CTaskActivateNotify
+message S2CTaskActivateNotify
+{
+  repeated TaskInfo TaskList = 1;    // 任务信息
+  int64 PlayerID = 2;                // 玩家ID
+}
+
+
+// 更新任务进度 从DS发起
+//tool:MSG_ID_C2STaskProgressUpdateMsg
+message C2STaskProgressUpdateMsg
+{
+  int32 CfgID = 1;      // 任务配置ID
+  int32 Progress = 2;   // 任务进度
+  int64 PlayerID = 3;   // 玩家ID
+  int32 DSID = 4;       // DSID
+}
+
+//tool:MSG_ID_S2CTaskProgressUpdateMsg
+message S2CTaskProgressUpdateMsg
+{
+  ErrorCode ErrorCode = 1;    // 错误码
+  TaskInfo Task = 2;          // 任务信息
+  int64 PlayerID = 3;         // 玩家ID
+}
+
+//-------------任务系统重构---------------
+
+// 获取任务列表
+//tool:MSG_ID_CSTaskListReadReq
+message CSTaskListReadReq
+{
+
+}
+
+//tool:MSG_ID_CSTaskListReadRsp
+message CSTaskListReadRsp
+{
+  ErrorCode ErrorCode = 1;
+  repeated TaskGroupInfo task_list = 2;
+}
+
+// 接取任务
+//tool:MSG_ID_CSTaskAcceptReq
+message CSTaskAcceptReq
+{
+  int32 config_id = 1;     // 任务配置 ID
+}
+
+//tool:MSG_ID_CSTaskAcceptRsp
+message CSTaskAcceptRsp
+{
+  ErrorCode ErrorCode = 1;
+  TaskGroupInfo task = 2;
+}
+
+// 任务领奖
+//tool:MSG_ID_CSTaskRewardReq
+message CSTaskRewardReq
+{
+  int32 config_id = 1;   // 任务配置 ID
+}
+
+//tool:MSG_ID_CSTaskRewardRsp
+message CSTaskRewardRsp
+{
+  ErrorCode ErrorCode = 1;
+  TaskGroupInfo task = 2;
+  repeated RewardItemInfo reward_list = 3;  // 奖励物品列表
+}
+
+// 任务变更通知
+//tool:MSG_ID_CSTaskUpdateNtf
+message CSTaskUpdateNtf
+{
+  TaskGroupInfo task = 1;
+}
+
+// 局外提交完成任务单元
+//tool:MSG_ID_CSTaskUnitFinishReq
+message CSTaskUnitFinishReq
+{
+  int32 config_id = 1;   // 任务配置 ID
+  int32 task_unit_id = 2;   // 子任务ID
+}
+
+//tool:MSG_ID_CSTaskUnitFinishRsp
+message CSTaskUnitFinishRsp
+{
+  ErrorCode ErrorCode = 1;
+  TaskGroupInfo task = 2;
+}

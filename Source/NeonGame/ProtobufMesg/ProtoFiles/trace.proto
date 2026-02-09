@@ -1,0 +1,50 @@
+syntax = "proto3";
+import "msg_common.proto";
+import "error_code.proto";
+import "define.proto";
+
+package PBMsg;
+
+
+//--------------------------------------------------------
+//请求追踪系统数据
+//tool:MSG_ID_CSTraceSysReq
+message CSTraceSysReq
+{
+};
+
+//请求追踪系统数据-返回
+//tool:MSG_ID_CSTraceSysRsp
+message CSTraceSysRsp
+{
+    repeated TraceSettingInfo traces = 1;
+};
+
+
+//请求设置追踪
+//tool:MSG_ID_CSTraceSettingReq
+message CSTraceSettingReq
+{
+    int64 key = 1;    // 客户端自定义key
+    int32 value = 2;  // 客户端自定义value，对应不同的系统
+};
+
+//请求设置追踪-返回
+//tool:MSG_ID_CSTraceSettingRsp
+message CSTraceSettingRsp
+{
+};
+
+//请求取消追踪
+//tool:MSG_ID_CSTraceCancelReq
+message CSTraceCancelReq
+{
+    int64 key = 1;    // 客户端自定义key
+    int32 value = 2;  // 客户端自定义value，对应不同的系统
+};
+
+//请求取消追踪-返回
+//tool:MSG_ID_CSTraceCancelRsp
+message CSTraceCancelRsp
+{
+};

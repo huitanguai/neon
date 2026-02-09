@@ -1,0 +1,271 @@
+syntax = "proto3";
+
+package PBMsg;
+
+enum MsgId {
+  MSG_ID_NONE = 0;
+  // 注意：MsgID必须大于0!!!
+  MSG_ID_C2STestPbMsg = 10001;   // pb test
+  MSG_ID_S2CTestPbMsg = 10002;   // pb test
+  MSG_ID_C2SHeartbeatMsg = 10003;   // 心跳
+  MSG_ID_S2CHeartbeatMsg = 10004;   // 心跳
+
+  // 登录
+  MSG_ID_C2SAccountLoginMsg = 10005;
+  MSG_ID_S2CAccountLoginMsg = 10006;
+
+  // 内网登录
+  MSG_ID_C2SInternalAccountLoginMsg = 10007; 
+  MSG_ID_S2CInternalAccountLoginMsg = 10008; // 内网登录
+
+  // 新建角色
+  MSG_ID_C2SCreateAccountRoleMsg = 10009; 
+  MSG_ID_S2CCreateAccountRoleMsg = 10010;
+
+  // 修改角色昵称
+  MSG_ID_C2SModifyPlayerNameMsg = 10011;
+  MSG_ID_S2CModifyPlayerNameMsg = 10012;
+
+  MSG_ID_C2SCharacterSelectMsg = 10013; // 切换角色
+  MSG_ID_S2CCharacterSelectMsg = 10014; // 切换角色回包
+
+  // 角色登录初始数据同步完成
+  MSG_ID_C2SFinishSyncRoleInitDataMsg = 10015;
+  MSG_ID_S2CFinishSyncRoleInitDataMsg = 10016;
+
+  // GM
+  MSG_ID_C2SServerCheatMsg = 10017;
+  MSG_ID_S2CServerCheatMsg = 10018;
+  
+  // 断线重连(静默登录)
+  MSG_ID_C2SReconnectLoginMsg = 10019;
+  MSG_ID_S2CReconnectLoginMsg = 10020;
+  
+  // 服务器通知客户端，玩家账号被强制登出
+  MSG_ID_S2CNotifyLogoutMsg = 10021;
+
+  // 追踪系统
+  MSG_ID_CSTraceSysReq = 10023;       //请求追踪数据
+  MSG_ID_CSTraceSysRsp = 10024;
+  MSG_ID_CSTraceSettingReq = 10025;    //追踪
+  MSG_ID_CSTraceSettingRsp = 10026;
+  MSG_ID_CSTraceCancelReq = 10027;    //取消追踪
+  MSG_ID_CSTraceCancelRsp = 10028;
+
+
+  // 背包模块 10100 - 10200
+  MSG_ID_C2SInventoryItemListReadMsg = 10100;
+  MSG_ID_S2CInventoryItemListReadMsg = 10101;
+
+  MSG_ID_S2CInventoryItemListNotify = 10102;
+
+  MSG_ID_C2SInventoryItemMoveMsg = 10103;  // 移动物品到其他背包
+  MSG_ID_S2CInventoryItemMoveMsg = 10104;
+  MSG_ID_C2SInventorySortMsg = 10105;  // 背包排序
+  MSG_ID_S2CInventorySortMsg = 10106;  // 背包排序
+
+  MSG_ID_C2SSellItemFromDepotByPosMsg = 10107;    // 请求出售仓库物品
+  MSG_ID_S2CSellItemFromDepotByPosMsg = 10108;
+
+  MSG_ID_CSCraftItemListReq = 10109; // 请求已解锁生产功能的物品配置ID列表
+  MSG_ID_CSCraftItemListRsp = 10110;
+  MSG_ID_CSCraftUnlockReq = 10111;  //解锁生产道具功能
+  MSG_ID_CSCraftUnlockRsp = 10112;
+  MSG_ID_CSCraftItemReq = 10113;  //生产道具
+  MSG_ID_CSCraftItemRsp = 10114;
+  MSG_ID_CSRecycleItemReq = 10115;  //回收道具
+  MSG_ID_CSRecycleItemRsp = 10116;
+  MSG_ID_CSRepairItemReq = 10117; //枪械、武器维修
+  MSG_ID_CSRepairItemRsp = 10118;
+
+
+  // 房间模块
+  MSG_ID_C2SQueryRoomListMsg = 10200;	//拉取房间列表
+  MSG_ID_S2CQueryRoomListMsg = 10201;	//拉取房间列表，返回
+  MSG_ID_C2SCreateRoomMsg	= 10202;	//创建房间
+  MSG_ID_S2CCreateRoomMsg	= 10203;	//创建房间，返回
+  MSG_ID_C2SJoinRoomMsg		= 10204;	//加入房间
+  MSG_ID_S2CJoinRoomMsg		= 10205;	//加入房间，返回
+  MSG_ID_S2CNotifyRoomMemberMsg	= 10206;	//房间成员信息通知
+  MSG_ID_C2SLeaveRoomMsg		= 10207;	//离开房间
+  MSG_ID_S2CLeaveRoomMsg		= 10208;	//离开房间，返回
+  MSG_ID_C2SRoomReadyMsg		= 10209;	//进了房间的成员，修改准备状态
+  MSG_ID_S2CRoomReadyMsg		= 10210;	//进了房间的成员，修改准备状态，返回
+  MSG_ID_C2SRoomStartMsg		= 10211;	//房主请求开启房间
+  MSG_ID_S2CRoomStartMsg		= 10212;	//房主请求开启房间，返回
+  MSG_ID_S2CNotifyRoomStartMsg	= 10213;	//开启房间通知
+  MSG_ID_C2SModifueRoomMsg		= 10214;	//修改房间信息
+  MSG_ID_S2CModifueRoomMsg		= 10215;	//修改房间信息，返回
+  MSG_ID_S2CNotifyModifueRoomMsg = 10216;	//修改房间信息，通知
+  MSG_ID_C2SOpenGameMidwayMsg	= 10217;	//开局后中途加入游戏
+  MSG_ID_S2COpenGameMidwayMsg	= 10218;	//开局后中途加入游戏，返回
+  MSG_ID_C2SQueryRoomMemberMsg	= 10219;	//拉取房间成员信息
+  MSG_ID_S2CQueryRoomMemberMsg	= 10220;	//拉取房间成员信息，返回
+  MSG_ID_S2CNotifyRoomDsAbnormalExitMsg = 10221;	//通知客户端，DS程序启动失败或者已经崩溃退出
+  MSG_ID_S2CNtyKickOutMemberMsg = 10222;	//有玩家因为各种原因被踢,gamesvr主动发通知给DS
+  MSG_ID_C2SPreRoomSelectMsg  	= 10223;	//客户端掉线或退出，重进游戏，对原房间进行处理
+  MSG_ID_S2CPreRoomSelectMsg  	= 10224;	//客户端掉线或退出，重进游戏，对原房间进行处理，返回
+  MSG_ID_C2SQueryPlayModeCfgMsg = 10225;	//客户端拉取PlayMode表配置
+  MSG_ID_S2CQueryPlayModeCfgMsg = 10226;	//客户端拉取PlayMode表配置，返回
+  MSG_ID_CSReportPcgStepReq  	= 10227;	//客户端报告获取PCG地图进度
+  MSG_ID_CSReportPcgStepRsp		= 10228;	//客户端报告获取PCG地图进度，返回
+  
+  // 镶嵌槽模块 10300-10399
+  MSG_ID_C2SSlotListReadMsg = 10300;
+  MSG_ID_S2CSlotListReadMsg = 10301;
+  MSG_ID_C2SSlotEquipMsg = 10302;
+  MSG_ID_S2CSlotEquipMsg = 10303;
+  MSG_ID_C2SSlotUnequipMsg = 10304;
+  MSG_ID_S2CSlotUnequipMsg = 10305;
+  MSG_ID_S2CSlotListNotifyMsg = 10306;
+  MSG_ID_C2SSlotBatchEquipMsg = 10307;
+  MSG_ID_S2CSlotBatchEquipMsg = 10308;
+
+  // 商店模块 10400-10499
+  MSG_ID_C2SShopPurchaseRecordListReadMsg = 10400;  // 请求商店购买记录
+  MSG_ID_S2CShopPurchaseRecordListReadMsg = 10401;
+  MSG_ID_C2SShopItemPurchaseMsg = 10402;  // 请求购买商品
+  MSG_ID_S2CShopItemPurchaseMsg = 10403;
+
+  MSG_ID_C2SShopBatchItemPurchaseMsg = 10406;  // 请求批量购买商品
+  MSG_ID_S2CShopBatchItemPurchaseMsg = 10407;
+
+  MSG_ID_C2SInventoryBatchSellItemMsg = 10408;  // 请求批量出售商品
+  MSG_ID_S2CInventoryBatchSellItemMsg = 10409;  // 请求批量出售商品回包
+
+  MSG_ID_C2SShopGoodsShelvesOffListReadMsg = 10410;   // 请求下架商品ID列表
+  MSG_ID_S2CShopGoodsShelvesOffListReadMsg = 10411;   // 请求下架商品ID列表回包
+
+  // 任务模块 10500-10599
+  MSG_ID_C2STaskListReadMsg         = 10500;
+  MSG_ID_S2CTaskListReadMsg         = 10501;
+  MSG_ID_C2STaskFinishMsg           = 10502;
+  MSG_ID_S2CTaskFinishMsg           = 10503;
+  MSG_ID_C2STaskRewardMsg           = 10504;
+  MSG_ID_S2CTaskRewardMsg           = 10505;
+
+  MSG_ID_S2CTaskActivateNotify      = 10506;
+
+  MSG_ID_C2STaskProgressUpdateMsg   = 10507;
+  MSG_ID_S2CTaskProgressUpdateMsg   = 10508;
+
+  MSG_ID_CSTaskListReadReq          = 10509;    // 请求任务列表
+  MSG_ID_CSTaskListReadRsp          = 10510;    // 请求任务列表回包
+
+  MSG_ID_CSTaskAcceptReq            = 10511;    // 接取任务
+  MSG_ID_CSTaskAcceptRsp            = 10512;
+
+  MSG_ID_CSTaskRewardReq            = 10513;    // 任务领奖
+  MSG_ID_CSTaskRewardRsp            = 10514;
+
+  MSG_ID_CSTaskUpdateNtf            = 10515;    // 任务变更通知
+
+  MSG_ID_CSTaskUnitFinishReq        = 10516;    // 完成任务单元
+  MSG_ID_CSTaskUnitFinishRsp        = 10517;    // 完成任务单元
+
+  // 玩家角色模块
+  MSG_ID_CSRoleSearchReq		= 10601;    //请求搜索玩家
+  MSG_ID_CSRoleSearchRsp		= 10602;    //请求搜索玩家,返回
+  MSG_ID_CSRoleSetNewbieMarkReq = 10603;  //设置玩家完成新手
+  MSG_ID_CSRoleSetNewbieMarkRsp = 10604;  //设置玩家完成新手 返回
+  MSG_ID_CSRoleBattleRecordListReq = 10605;  //请求个人战绩记录
+  MSG_ID_CSRoleBattleRecordListRsp = 10606;  //请求个人战绩记录 返回
+  MSG_ID_CSRoleBattleRecordNtf = 10608;   //服务器推送个人战绩
+
+  MSG_ID_CSQueryCharacterListReq = 10611;    //请求已解锁的角色列表
+  MSG_ID_CSQueryCharacterListRsp = 10612;    //请求已解锁的角色列表,返回
+  MSG_ID_CSEquipCharacterSkillReq = 10613;   //请求装备角色技能
+  MSG_ID_CSEquipCharacterSkillRsp = 10614;   //请求装备角色技能,返回
+
+  MSG_ID_CSStrategicSkillListReq = 10701;   // 请求战略技能列表
+  MSG_ID_CSStrategicSkillListRsp = 10702;   // 请求战略技能列表，返回
+  MSG_ID_CSStrategicSkillUnlockReq = 10703; // 请求战略大招解锁
+  MSG_ID_CSStrategicSkillUnlockRsp = 10704; // 请求战略大招解锁 返回
+  MSG_ID_CSStrategicSkillListNtf = 10705;   // 战略大招更新 推送
+  
+  MSG_ID_CSQueryTalentListReq 	= 10621;    //请求已解锁的天赋列表
+  MSG_ID_CSQueryTalentListRsp 	= 10622;    //请求已解锁的天赋列表,返回
+  MSG_ID_CSUpgradeTalentReq  	= 10623;    //请求升级(激活)天赋
+  MSG_ID_CSUpgradeTalentRsp 	= 10624;    //请求升级(激活)天赋,返回
+
+  // DS模块
+  MSG_ID_C2SReqStartDSMsg		= 20001;    //拉起DS服务器
+  MSG_ID_S2CReqStartDSMsg		= 20002;    //拉起DS服务器，回包
+  MSG_ID_C2SReqStopDSMsg		= 20003;    //关闭DS服务器
+  MSG_ID_S2CReqStopDSMsg		= 20004;    //关闭DS服务器，回包
+  MSG_ID_C2SReqDSListMsg		= 20005;    //拉取DS服务器信息列表
+  MSG_ID_S2CReqDSListMsg		= 20006;    //拉取DS服务器信息列表，回包
+
+  MSG_ID_C2SReqMatchMsg			= 20010;    //申请匹配，获得DS地址
+  MSG_ID_S2CReqMatchMsg			= 20011;    //申请匹配，获得DS地址,回包
+  MSG_ID_S2CNtyGameBeginMsg		= 20012;  //匹配成功，gamesvr通知游戏开始
+  MSG_ID_C2SCommandMsg			= 20013;    //Client发送DS命令字符串到GS进行转发
+  MSG_ID_S2CCommandMsg			= 20014;    //Client发送DS命令字符串到GS进行转发,回包
+  
+  MSG_ID_C2SDSNtyPullUpMsg		= 20101;   //DS服务器启动完成，通知gamesvr
+  MSG_ID_S2CDSNtyPullUpMsg		= 20102;   //DS服务器启动完成，gamesvr回包
+  MSG_ID_C2SDSNtyJoinMsg		= 20103;   //玩家进入DS服务器
+  MSG_ID_S2CDSNtyJoinMsg		= 20104;   //玩家进入DS服务器，回包
+  MSG_ID_C2SDSNtyLeaveMsg		= 20105;   //玩家离开DS服务器
+  MSG_ID_S2CDSNtyLeaveMsg		= 20106;   //玩家离开DS服务器，回包
+  MSG_ID_C2SDSNtyExitMsg		= 20107;   //对局已经结束，通知gamesvr
+  MSG_ID_S2CDSNtyExitMsg		= 20108;   //对局已经结束，gamesvr回包
+  MSG_ID_C2SDSNtyHeartBeatMsg   = 20109;   //DS向gamesvr发送心跳
+  MSG_ID_S2CDSNtyHeartBeatMsg   = 20110;   //DS向gamesvr发送心跳，回包
+  MSG_ID_C2SDSQueryEquipMsg     = 20111;   //DS向gamesvr拉取玩家装备信息
+  MSG_ID_S2CDSQueryEquipMsg     = 20112;   //DS向gamesvr拉取玩家装备信息，回包
+  MSG_ID_C2SDSNtyReadyMsg     	= 20113;   //DS通知gamesvr已经准备就绪
+  MSG_ID_S2CDSNtyReadyMsg     	= 20114;   //DS通知gamesvr已经准备就绪，回包
+  MSG_ID_C2SDSNtySettlementMsg  = 20115;   //DS对局结算
+  MSG_ID_S2CDSNtySettlementMsg  = 20116;   //DS对局结算，返回
+  MSG_ID_S2CGSNtyCommandMsg  	= 20117;   //GS对DS发送命令字符串，返回
+  MSG_ID_S2CNtyMemberInfoChangeMsg = 20118;   //玩家的房间数据发生了改变,gamesvr主动发通知给DS
+  MSG_ID_C2SDSLogBIReportMsg      = 20119;    // DS发送BI Log 数据埋点日志
+  MSG_ID_S2CDSLogBIReportMsg      = 20120;    // DS发送BI Log 数据埋点日志回包
+
+  MSG_ID_CSDSATaskUnitProgressUpdateReq     = 20201;    // DS 更新子任务进度
+  MSG_ID_CSDSATaskUnitProgressUpdateRsp     = 20202;    // DS 更新子任务进度回包
+
+  MSG_ID_CSDSATaskUnitFinishReq             = 20203;    // DS 完成子任务
+  MSG_ID_CSDSATaskUnitFinishRsp             = 20204;    // DS 完成子任务回包
+ 
+
+  // 好友模块
+  MSG_ID_CSFriendQueryDataReq 	= 30001;	//拉取好友数据
+  MSG_ID_CSFriendQueryDataRsp	= 30002;	//拉取好友数据返回
+  MSG_ID_CSFriendQueryApplyInfoReq 	= 30003;//拉取申请加我好友的数据
+  MSG_ID_CSFriendQueryApplyInfoRsp	= 30004;//拉取申请加我好友的数据返回
+  MSG_ID_CSFriendApplyAddReq 	= 30005;	//请求添加对方为好友
+  MSG_ID_CSFriendApplyAddRsp	= 30006;	//请求添加对方为好友返回
+  MSG_ID_CSFriendRemoveReq 		= 30007;	//请求删除好友
+  MSG_ID_CSFriendRemoveRsp		= 30008;	//请求删除好友返回
+  MSG_ID_CSFriendReplyReq 		= 30009;	//处理加好友的请求
+  MSG_ID_CSFriendReplyRsp		= 30010;	//处理加好友的请求返回
+  
+  MSG_ID_CSFriendInviteRoomReq 		= 30011;	//邀请好友加入房间
+  MSG_ID_CSFriendInviteRoomRsp		= 30012;	//邀请好友加入房间返回
+  MSG_ID_CSFriendInviteRoomNtf		= 30014;	//被好友邀请加入房间的通知 
+  MSG_ID_CSFriendReplyRoomReq 		= 30015;	//答复好友是否加入房间
+  MSG_ID_CSFriendReplyRoomRsp		= 30016;	//答复好友是否加入房间返回
+  MSG_ID_CSFriendReplyRoomNtf		= 30018;	//好友答复是否接受邀请的通知 
+  MSG_ID_CSFriendQueryFriendRoomReq = 30019;	//请求好友的房间信息
+  MSG_ID_CSFriendQueryFriendRoomRsp	= 30020;	//请求好友的房间信息返回
+  MSG_ID_CSFriendChangeNtf			= 30022;	//好友变化通知，增加或删除
+  MSG_ID_CSFriendApplyAddNtf		= 30024;	//收到请求添加好友的通知
+  MSG_ID_CSFriendStatusNtf			= 30026;	////好友状态发生变化的通知
+
+  MSG_ID_CSFriendEnd				= 30099;	//好友协议结束标志位
+
+  // 聊天系统
+  MSG_ID_CSChatChannelMsgReq       = 12001;         // 频道聊天    
+  MSG_ID_CSChatChannelMsgRsp       = 12002;         // 频道聊天返回 
+  MSG_ID_CSChatSetWorldChannelReq  = 12003;         // 设置世界频道接受数据  
+  MSG_ID_CSChatSetWorldChannelRsp = 12004;         // 设置世界频道接受数据  
+  MSG_ID_CSChatFriendMsgListReq    = 12005;         // 请求好友聊天记录 
+  MSG_ID_CSChatFriendMsgListRsp    = 12006;         // 请求好友聊天记录返回
+  MSG_ID_CSChatFriendMsgReadReq    = 12007;         // 设置好友聊天已读
+  MSG_ID_CSChatFriendMsgReadRsp   = 12008;         // 设置好友聊天已读返回
+  MSG_ID_CSChatNewFriendMsgReq   = 12009;         // 请求好友未读信息
+  MSG_ID_CSChatNewFriendMsgRsp   = 12010;         // 请求好友未读信息返回
+  MSG_ID_CSChatChannelMsgNtf      = 12100;         // 推送频道聊天信息
+}

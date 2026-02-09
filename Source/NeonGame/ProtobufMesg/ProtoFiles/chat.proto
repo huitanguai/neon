@@ -1,0 +1,113 @@
+syntax = "proto3";
+package PBMsg;
+
+import "msg_common.proto";
+
+//频道类型
+enum EChatChannelType
+{
+    CHAT_CHANNEL_TYPE_NONE = 0;
+    CHAT_CHANNEL_TYPE_WORLD = 1;      // 世界频道
+    CHAT_CHANNEL_TYPE_ROOM = 2;       // 房间频道
+    CHAT_CHANNEL_TYPE_FRIEND = 3;    // 好友频道
+}
+
+
+//--------------------------------------------------------
+//发送频道聊天
+//tool:MSG_ID_CSChatChannelMsgReq
+message CSChatChannelMsgReq
+{
+    EChatChannelType channel_type = 1;    //频道类型
+    string text = 2;                      //聊天文本
+    int64 friend_uid = 3;                //好友uid,好友聊天时才发
+};
+
+//发送频道聊天 回包
+//tool:MSG_ID_CSChatChannelMsgRsp
+message CSChatChannelMsgRsp
+{
+    int32  error_code = 1;                 //错误码
+    EChatChannelType  channel_type = 2;    //频道类型
+    int32  cd         = 3;                 //发言cd,结束时间戳
+    int64 friend_uid  = 4;                //好友uid,好友聊天时才发
+};
+
+
+//客户端设置世界频道接收数据
+//tool:MSG_ID_CSChatSetWorldChannelReq
+message CSChatSetWorldChannelReq
+{
+    int32  open = 1;     // 1-开启，其他-关闭。服务器默认关闭，登录后需要发给服务器开启
+};
+
+//客户端设置世界频道接收数据,回包
+//tool:MSG_ID_CSChatSetWorldChannelRsp
+message CSChatSetWorldChannelRsp
+{
+    int32  error_code = 1;                 //错误码
+};
+
+
+//请求好友聊天记录
+//tool:MSG_ID_CSChatFriendMsgListReq
+message CSChatFriendMsgListReq
+{
+    int64 friend_uid = 1;
+};
+
+
+//请求好友聊天记录 回包
+//tool:MSG_ID_CSChatFriendMsgListRsp
+message CSChatFriendMsgListRsp
+{
+    int32  error_code = 1;                 //错误码
+    int64 friend_uid = 2;
+    repeated ChatMsgDetail msg_list = 3;
+    int32  page = 4;            // 当前页码，分页发，page=max_page时发包结束
+    int32  max_page = 5;         // 最大页码，
+};
+
+//好友信息设置为已读
+//tool:MSG_ID_CSChatFriendMsgReadReq
+message CSChatFriendMsgReadReq
+{
+    int64 friend_uid = 1;
+    int32  max_id    = 2;                 //当前已读最大ID,0或者不发，服务器删除所有记录；否则删除小于等于max_id的记录
+};
+
+//好友信息设置为已读   回包
+//tool:MSG_ID_CSChatFriendMsgReadRsp
+message CSChatFriendMsgReadRsp
+{
+    int32  error_code = 1;                 //错误码
+    int64 friend_uid = 2;
+    int32  max_id    = 3;                 //当前已读最大ID
+};
+
+
+//请求好友未读消息   只登录请求一次
+//tool:MSG_ID_CSChatNewFriendMsgReq
+message CSChatNewFriendMsgReq
+{
+}
+
+//请求好友未读消息   回包
+//tool:MSG_ID_CSChatNewFriendMsgRsp
+message CSChatNewFriendMsgRsp
+{
+    int32  error_code = 1;                       //错误码
+    repeated FriendChatMsgCount count_list = 2;
+}
+
+// ----------------------------------------------------
+
+// 服务器推送聊天信息
+//tool:MSG_ID_CSChatChannelMsgNtf
+message CSChatChannelMsgNtf
+{
+    EChatChannelType  channel_type = 1;    //频道类型
+    repeated ChatMsgDetail msg_list = 2;
+    int64 friend_uid = 3;                 //好友uid,好友聊天时才发
+};
+

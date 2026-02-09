@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package PBMsg;
+
+enum ErrorCode
+{
+  Success = 0;  // 成功
+  LogicError = 1;   // 逻辑错误
+  NotImplementedError = 2;  // 未实现
+  ParamsError = 3;  // 参数错误
+  LoginRequired = 4;  // 需登陆
+  AlreadyLogin = 5;   // 账号已登陆
+  TokenVerifyFail = 6;   // Token验证失败
+  TokenNotMath = 7;   // Token不匹配
+  TokenExpired = 8;   // Token已过期
+  OtherDeviceLogin = 9; // 其他终端登录相同账号(顶号)
+  AdminKickOut = 10;   	// 被管理员踢下线
+  ServerMaintenance = 11;  // 服务器维护
+  ExcelConfigError = 12;    // 配置表错误
+  
+  RoleAlreadyExists = 1000; // 角色已存在
+  GoldNotEnough = 1001; 	// 金币不足够
+  ItemNotEnough = 1002;   // 物品不足
+  NickNameExists = 1003;  // 昵称已经存在
+  ItemCannotSell = 1004;  // 该物品不可出售
+  ItemCraftUnlock = 1005; // 该物品生产功能已解锁
+  ItemCraftNotUnlock = 1006; // 该物品生产功能未解锁
+  RoleNotOnline = 1007; // 角色不在线
+  ItemNotNeedRepair = 1008; // 该物品无需修复
+  ItemDurabilityLow = 1009; // 该物品耐久度低
+  ItemAddLimit = 10010; // 该物品已达上限
+
+  // 任务模块
+  TaskNotExists         = 1100;   // 任务不存在
+  TaskAlreadyCompleted  = 1101;   // 任务已完成
+  TaskAlreadyActivated  = 1102;   // 任务已领取
+  TaskPreNotCompleted   = 1103;   // 前置任务未完成
+  TaskNotActivated      = 1104;   // 任务未激活
+  TaskCannotFinishInLobby  = 1105;   // 该任务不能在局外服中完成
+  TaskInvalidState      = 1106;   // 错误的任务状态
+  TaskAlreadyRewarded   = 1107;   // 任务已领奖
+  
+  // 商店模块
+  GoodsShelvesOff       = 1200;   // 商品已下架
+  
+  // 角色模块
+  CharacterNotExist     = 1251;   // 指定的角色不存在
+  CharSkillNotActive    = 1252;   // 角色的技能未激活
+  
+  TalentLock    		= 1261;   // 天赋处于锁定状态
+  TalentLevelFull  		= 1262;   // 天赋已经满级
+  TalentPrevNotActive  	= 1263;   // 前置天赋未激活
+
+  // 背包模块
+  InventoryFull         = 1300;   // 背包已满
+  InventoryFullSendMail = 1301;   // 背包满，发邮件
+
+  // 大招技能
+  StrategicSkillNotActive = 1271;  // 大招未激活
+  StrategicSkillActive = 1272;  // 大招已激活
+  
+  //房间服务
+  PlayerAlreadyInRoom 	= 3001;	//玩家已经在房间里了
+  PlayerNotInRoom 		= 3002;	//玩家没在房间里
+  RoomNotExist 			= 3003;	//指定的房间不存在
+  RoomStatusNotJoin 	= 3004;	//房间的状态为不可进入
+  RoomDSNotReady		= 3005;	//房间还没获得DS分配
+  RoomGameNotStart		= 3006;	//游戏还没开始
+  RoomGameAlreadyStart	= 3007;	//游戏已经开始
+  RoomPasswordWrong		= 3008;	//进入游戏的密码不对
+  RoomExistNotReady		= 3009;	//还有成员未准备好，不能开启房间
+  RoomDSVersionNotMatch = 3010;	//该房间对应的DS版本号不匹配
+  RoomMemberFull 		= 3011;	//该房间人数已满
+  
+  //DS服务
+  DSOpenFail 			= 3101;	//打开DS失败
+  DSOpenRepeated 		= 3102;	//重复打开相同的DS
+  DSNotEnought 			= 3103;	//可用的DS服务器不足
+  DSNotExist 			= 3104;	//指定的DS服务器不存在
+  DSPlayerAlreadyExist 	= 3105;	//玩家已经加入DS服务器了
+  DSPlayerNotExist 		= 3106;	//玩家不在DS服务器里
+  DSVersionNotExist 	= 3107;	//没有指定DS版本号或者DS版本号不存在
+  DSCheckSuppliesFail 	= 3108;	//物资检查不通过
+
+
+  //聊天频道
+  ChatCD            = 3200;    //聊天cd中
+  ChatTextTooLong   = 3201;    //聊天内容太长
+  ChatTextEmpty     = 3202;    //聊天内容为空
+  ChatChannelBusy   = 3203;    //聊天服务繁忙
+  ChatTextInvalid   = 3204;  //检测到敏感字
+  ChatBanned        = 3205;   // 禁言
+  ChatTextReviceFailed = 3206;  // 敏感字检查失败
+
+  //好友服务
+  FriendDataNotReady 	= 3301;	//好友数据还未拉取完成
+  FriendTargetPlayerNotExist = 3302;	//目标玩家不存在
+  FriendTargetAlreadyFriend = 3303;	//目标玩家已经是你的好友
+  FriendTargetPlayerNoetReady = 3304;	//目标玩家好友数据未准备好
+  FriendCountFull 		= 3305;	//好友数目已达上限
+  FriendInviteRoomTooQuick = 3306;	//邀请好友进房太频繁了
+  FriendCountFullTarget = 3307;	//对方的好友数目已达上限
+};
